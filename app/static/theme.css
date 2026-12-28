@@ -1,5 +1,5 @@
 /* =====================================================================
-   RoamLedger Monochrome Black & White Theme System (Dark + Light Modes)
+   TravelExpense Monochrome Black & White Theme System (Dark + Light Modes)
    ===================================================================== */
 
 :root,
@@ -81,7 +81,7 @@ body {
     color: var(--text);
 }
 
-/* RoamLedger Official App Logo (transparent PNG, original full colors) */
+/* TravelExpense Official App Logo (transparent PNG, original full colors) */
 .earth-logo,
 .globe {
     background-color: transparent !important;

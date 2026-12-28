@@ -1,4 +1,4 @@
-const CACHE_NAME = "roamledger-static-v1";
+const CACHE_NAME = "travelexpense-static-v1";
 const STATIC_ASSETS = [
   "/static/theme.css?v=4",
   "/static/theme.js?v=1",
@@ -42,7 +42,7 @@ self.addEventListener("fetch", (event) => {
   // Network-first for HTML pages (never serve stale private ledger data)
   if (req.headers.get("accept")?.includes("text/html")) {
     event.respondWith(
-      fetch(req).catch(() => new Response("Offline — please reconnect to view RoamLedger.", {
+      fetch(req).catch(() => new Response("Offline — please reconnect to view TravelExpense.", {
         status: 503,
         headers: { "Content-Type": "text/plain; charset=utf-8" }
       }))

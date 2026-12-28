@@ -1,6 +1,6 @@
-# RoamLedger
+# TravelExpense
 
-**RoamLedger** is a multi-currency group travel expense web application built with **FastAPI**, **SQLAlchemy 2.0**, **Alembic**, **Jinja2**, and **HTMX**. It helps groups track shared trip expenses, split costs fairly, attach receipts (with optional Gemini OCR auto-fill), simplify debts, and settle up in INR (with UPI deep links) or any other base currency.
+**TravelExpense** is a multi-currency group travel expense web application built with **FastAPI**, **SQLAlchemy 2.0**, **Alembic**, **Jinja2**, and **HTMX**. It helps groups track shared trip expenses, split costs fairly, attach receipts (with optional Gemini OCR auto-fill), simplify debts, and settle up in INR (with UPI deep links) or any other base currency.
 
 ## Key Features
 
@@ -89,14 +89,14 @@ If `PUBLIC_BASE_URL` is unset, invite links automatically replace `127.0.0.1` / 
 
 | Variable | Default | Description |
 | --- | --- | --- |
-| `APP_NAME` | `RoamLedger` | App title shown in FastAPI / `/health`. |
+| `APP_NAME` | `TravelExpense` | App title shown in FastAPI / `/health`. |
 | `APP_ENV` | `dev` | Set to `prod` or `production` to enforce strict `SECRET_KEY` validation and `Secure` cookies. |
 | `DATABASE_URL` | `sqlite:///./travel_ledger.db` | SQLite or PostgreSQL URL (`postgres://` is automatically rewritten to `postgresql://`). |
 | `DEFAULT_BASE_CURRENCY` | `INR` | Default 3-letter ISO currency code. |
 | `FX_API_TIMEOUT_SECONDS` | `5` | Timeout for live FX lookups. |
 | `SECRET_KEY` | `change-me-in-production` | Required to be strong (32+ chars) when `APP_ENV` is `prod`/`production`. |
 | `UPLOAD_DIR` | `./uploads` | Local directory for receipts and profile avatars. |
-| `PUBLIC_BASE_URL` | *(unset)* | Public origin (e.g. `https://roamledger.example.com`) used for invite links, reset links & QR codes. |
+| `PUBLIC_BASE_URL` | *(unset)* | Public origin (e.g. `https://travelexpense.example.com`) used for invite links, reset links & QR codes. |
 | `GEMINI_API_KEY` | *(unset)* | Optional Gemini API key for Receipt OCR / Auto-fill. |
 | `GEMINI_MODEL` | `gemini-2.5-flash` | Gemini model used for receipt scanning. |
 | `SMTP_HOST` | *(unset)* | Optional SMTP server (e.g. `smtp.gmail.com`) for password reset & invite emails. |
@@ -132,7 +132,7 @@ docker compose up --build -d
 The container automatically runs `alembic upgrade head` before starting `uvicorn` on port `8000` (or `$PORT`) and exposes `/health` for health checks.
 
 ### With PostgreSQL (`postgres` profile)
-Set `DATABASE_URL=postgresql://roamledger:roamledger@db:5432/roamledger` in `.env`, then run:
+Set `DATABASE_URL=postgresql://travelexpense:travelexpense@db:5432/travelexpense` in `.env`, then run:
 ```bash
 docker compose --profile postgres up --build -d
 ```

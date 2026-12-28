@@ -47,8 +47,8 @@ def test_pwa_manifest_and_service_worker(client, auth_headers_or_cookies, trip_a
     assert m_resp.status_code == 200
     assert "application/manifest+json" in m_resp.headers.get("content-type", "")
     data = m_resp.json()
-    assert data["short_name"] == "RoamLedger"
-    assert "RoamLedger" in data["name"]
+    assert data["short_name"] == "TravelExpense"
+    assert "TravelExpense" in data["name"]
     assert data["start_url"] == "/trips"
     assert len(data["icons"]) >= 1
 

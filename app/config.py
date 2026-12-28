@@ -5,7 +5,7 @@ _WEAK_SECRET_KEYS = {"", "change-me-in-production", "dev-secret", "secret", "cha
 
 
 class Settings(BaseSettings):
-    app_name: str = "RoamLedger"
+    app_name: str = "TravelExpense"
     app_env: str = "dev"
     database_url: str = "sqlite:///./travel_ledger.db"
     default_base_currency: str = "INR"

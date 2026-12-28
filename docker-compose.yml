@@ -1,7 +1,7 @@
 services:
   web:
     build: .
-    container_name: roamledger
+    container_name: travelexpense
     ports:
       - "8000:8000"
     env_file:
@@ -11,29 +11,29 @@ services:
       DATABASE_URL: ${DATABASE_URL:-sqlite:////app/data/travel_ledger.db}
       UPLOAD_DIR: /app/uploads
     volumes:
-      - roamledger_data:/app/data
-      - roamledger_uploads:/app/uploads
+      - travelexpense_data:/app/data
+      - travelexpense_uploads:/app/uploads
     restart: unless-stopped
 
   db:
     image: postgres:16-alpine
-    container_name: roamledger-postgres
+    container_name: travelexpense-postgres
     profiles:
       - postgres
     environment:
-      POSTGRES_USER: ${POSTGRES_USER:-roamledger}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-roamledger}
-      POSTGRES_DB: ${POSTGRES_DB:-roamledger}
+      POSTGRES_USER: ${POSTGRES_USER:-travelexpense}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-travelexpense}
+      POSTGRES_DB: ${POSTGRES_DB:-travelexpense}
     volumes:
-      - roamledger_pgdata:/var/lib/postgresql/data
+      - travelexpense_pgdata:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-roamledger}"]
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-travelexpense}"]
       interval: 10s
       timeout: 5s
       retries: 5
     restart: unless-stopped
 
 volumes:
-  roamledger_data:
-  roamledger_uploads:
-  roamledger_pgdata:
+  travelexpense_data:
+  travelexpense_uploads:
+  travelexpense_pgdata:

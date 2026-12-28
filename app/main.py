@@ -38,7 +38,7 @@ _ERROR_META: dict[int, dict[str, str]] = {
         "badge_class": "badge-amber",
         "num_class": "warn",
         "heading": "Sign in required",
-        "message": "Please sign in to your RoamLedger account to view this page.",
+        "message": "Please sign in to your TravelExpense account to view this page.",
     },
     403: {
         "badge_label": "Restricted Area",
@@ -193,7 +193,7 @@ TRAVEL_QUOTES = [
     {"text": "Travel is the only thing you buy that makes you richer.", "author": "Unknown"},
     {"text": "The world is a book and those who do not travel read only one page.", "author": "Saint Augustine"},
     {"text": "Not all those who wander are lost.", "author": "J.R.R. Tolkien"},
-    {"text": "Collect moments, not things—and split the bill fairly.", "author": "RoamLedger"},
+    {"text": "Collect moments, not things—and split the bill fairly.", "author": "TravelExpense"},
     {"text": "Jobs fill your pockets, but adventures fill your soul.", "author": "Jaime Lyn Beatty"},
     {"text": "To travel is to live.", "author": "Hans Christian Andersen"},
     {"text": "Life is either a daring adventure or nothing at all.", "author": "Helen Keller"},

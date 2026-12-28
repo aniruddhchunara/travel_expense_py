@@ -1,6 +1,6 @@
 {
-  "name": "RoamLedger — Travel Expense Splitter",
-  "short_name": "RoamLedger",
+  "name": "TravelExpense — Group Travel Splitter",
+  "short_name": "TravelExpense",
   "description": "Multi-currency group travel expense tracker, fair splits, receipts, and smart settlements.",
   "start_url": "/trips",
   "scope": "/",

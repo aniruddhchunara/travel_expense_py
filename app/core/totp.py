@@ -45,6 +45,6 @@ def verify_totp_code(secret: str | None, code: str | None, *, window: int = 1, i
     return False
 
 
-def totp_provisioning_uri(secret: str, email: str, issuer: str = "RoamLedger") -> str:
+def totp_provisioning_uri(secret: str, email: str, issuer: str = "TravelExpense") -> str:
     label = quote(f"{issuer}:{email}", safe="")
     return f"otpauth://totp/{label}?secret={secret}&issuer={quote(issuer, safe='')}&algorithm=SHA1&digits=6&period=30"

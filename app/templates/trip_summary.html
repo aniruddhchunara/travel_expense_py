@@ -4,7 +4,7 @@
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>{{ title or "Trip Summary" }} — RoamLedger</title>
+    <title>{{ title or "Trip Summary" }} — TravelExpense</title>
     <link rel="icon" type="image/png" href="/static/favicon.png?v=1" />
     <link rel="apple-touch-icon" href="/static/apple-touch-icon.png?v=1" />
     <link rel="manifest" href="/manifest.json" />
@@ -214,7 +214,7 @@
     <main class="sheet">
         <header class="sheet-head">
             <div>
-                <p class="brand">RoamLedger · Trip Expense Summary</p>
+                <p class="brand">TravelExpense · Trip Expense Summary</p>
                 <h1>{{ trip.title }}</h1>
                 <p class="meta">{{ date_range }} &bull; Base Currency: {{ trip.base_currency|upper }}</p>
             </div>
@@ -352,7 +352,7 @@
         </section>
 
         <footer class="sheet-foot">
-            <span>RoamLedger — Multi-currency group travel ledger</span>
+            <span>TravelExpense — Multi-currency group travel ledger</span>
             <span>Trip #{{ trip.id }} &bull; {{ date_range }}</span>
         </footer>
     </main>

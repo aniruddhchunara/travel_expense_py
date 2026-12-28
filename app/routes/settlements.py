@@ -119,7 +119,7 @@ def _build_balances_reports_context(db: Session, trip_id: int, current_user: Use
                     "pn": user_names.get(to_u, f"User {to_u}"),
                     "am": f"{amt:.2f}",
                     "cu": "INR",
-                    "tn": f"RoamLedger - {trip.title}",
+                    "tn": f"TravelExpense - {trip.title}",
                 }
             )
             upi_url = f"upi://pay?{qs}"
@@ -562,7 +562,7 @@ def export_trip_csv(
     writer.writerow(["Total", "", "", "", "", "", "", "", "", f"{total_base:.2f}", ""])
 
     csv_payload = "\ufeff" + buffer.getvalue()
-    filename = f"roamledger-trip-{trip.id}.csv"
+    filename = f"travelexpense-trip-{trip.id}.csv"
     return StreamingResponse(
         iter([csv_payload.encode("utf-8")]),
         media_type="text/csv; charset=utf-8",

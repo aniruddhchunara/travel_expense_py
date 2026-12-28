@@ -1,4 +1,4 @@
-"""CLI bootstrap script to create or promote a RoamLedger super_admin user.
+"""CLI bootstrap script to create or promote a TravelExpense super_admin user.
 
 Usage:
     python scripts/seed_super_admin.py --email admin@example.com --name "Platform Admin" --password "strong-password-here"
@@ -19,7 +19,7 @@ from app.models import User
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Create or promote a RoamLedger super_admin user.")
+    parser = argparse.ArgumentParser(description="Create or promote a TravelExpense super_admin user.")
     parser.add_argument("--email", required=True, help="Email address of the super admin user")
     parser.add_argument("--name", default="Super Admin", help="Display name (used when creating a new user)")
     parser.add_argument("--password", default=None, help="Password (required when creating a new user)")

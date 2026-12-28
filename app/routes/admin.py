@@ -558,7 +558,7 @@ def admin_export_audit_csv(
     return StreamingResponse(
         iter([("\ufeff" + buf.getvalue()).encode("utf-8")]),
         media_type="text/csv; charset=utf-8",
-        headers={"Content-Disposition": 'attachment; filename="roamledger-audit-log.csv"'},
+        headers={"Content-Disposition": 'attachment; filename="travelexpense-audit-log.csv"'},
     )
 
 
