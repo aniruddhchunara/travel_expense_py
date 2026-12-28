@@ -1,0 +1,16 @@
+<section id="settlements" class="panel-card" aria-label="Suggested settlements"{% if oob %} hx-swap-oob="outerHTML"{% endif %}>
+    <div class="members-header">
+        <h2 class="panel-heading">Suggested Settlements</h2>
+        <a class="export-btn" href="/trips/{{ trip.id }}/balances">Open Balances</a>
+    </div>
+    <ul class="settlement-list">
+        {% for from_u, to_u, amt in transfers %}
+        <li class="settlement-item">
+            <span><strong>{{ user_names.get(from_u, "User " ~ from_u) }}</strong> pays <strong>{{ user_names.get(to_u, "User " ~ to_u) }}</strong></span>
+            <span class="settlement-amt">{{ currency_symbol }}{{ "{:,.2f}".format(amt) }}</span>
+        </li>
+        {% else %}
+        <li class="settlement-item" style="color: var(--teal-bright);">All settled up.</li>
+        {% endfor %}
+    </ul>
+</section>

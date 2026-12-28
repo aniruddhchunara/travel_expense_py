@@ -1,0 +1,18 @@
+# RoamLedger
+
+A Python full-stack travel expense and split-settlement web application built with **FastAPI**, **SQLAlchemy 2.0**, **Alembic**, **Jinja2**, and **HTMX**.
+
+## Features
+- **Intro Experience**: Full-screen Seven Wonders background switcher (served from `app/static/wonders/`), spinning Earth globe, and per-refresh travel quotes.
+- **Trip & Member Scoping**: Session auth guards and per-trip authorization checks with member names in balances and settlements.
+- **Fast Expense Entry**: HTMX expense submission with `idempotency_key` rotation to prevent accidental duplicates.
+- **Receipt Attachments**: Validated uploads (`JPEG`, `PNG`, `WebP`, `PDF`, up to 5 MB) persisted to SQLite and served locally.
+- **CSV Export**: Per-trip ledger export (`/trips/{trip_id}/export.csv`).
+
+## Local Setup (Windows PowerShell)
+```powershell
+python -m venv .venv
+.venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+alembic upgrade head
+uvicorn app.main:app --reload

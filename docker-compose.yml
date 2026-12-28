@@ -1,0 +1,39 @@
+services:
+  web:
+    build: .
+    container_name: roamledger
+    ports:
+      - "8000:8000"
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      DATABASE_URL: ${DATABASE_URL:-sqlite:////app/data/travel_ledger.db}
+      UPLOAD_DIR: /app/uploads
+    volumes:
+      - roamledger_data:/app/data
+      - roamledger_uploads:/app/uploads
+    restart: unless-stopped
+
+  db:
+    image: postgres:16-alpine
+    container_name: roamledger-postgres
+    profiles:
+      - postgres
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-roamledger}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-roamledger}
+      POSTGRES_DB: ${POSTGRES_DB:-roamledger}
+    volumes:
+      - roamledger_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-roamledger}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+volumes:
+  roamledger_data:
+  roamledger_uploads:
+  roamledger_pgdata:

@@ -1,0 +1,968 @@
+<!doctype html>
+<html lang="en" data-theme="{{ 'light' if request.cookies.get('rl_theme') == 'light' else 'dark' }}">
+
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{{ title or "Spend Reports" }} — RoamLedger</title>
+    <link rel="icon" type="image/png" href="/static/favicon.png?v=1" />
+    <link rel="apple-touch-icon" href="/static/apple-touch-icon.png?v=1" />
+    <link rel="manifest" href="/manifest.json" />
+    <meta name="theme-color" content="#000000" />
+    <script src="/static/theme.js?v=1"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@600;700;800&family=Roboto:wght@400;500;700&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="/static/theme.css?v=5" />
+    <style>
+        *, *::before, *::after { box-sizing: border-box; }
+        body {
+            margin: 0;
+            min-height: 100vh;
+            font-family: "Roboto", system-ui, -apple-system, sans-serif;
+            -webkit-font-smoothing: antialiased;
+            padding-bottom: 5.5rem;
+        }
+        h1, h2, .trip-heading, .section-heading, .stat-value {
+            font-family: "Figtree", "Roboto", system-ui, sans-serif;
+        }
+        .stat-value, .cat-row-top, .daily-val, .legend-right {
+            font-variant-numeric: tabular-nums;
+        }
+        .bal-topbar {
+            position: sticky;
+            top: 0;
+            z-index: 25;
+            border-bottom: 1px solid var(--border);
+            backdrop-filter: blur(18px) saturate(145%);
+            -webkit-backdrop-filter: blur(18px) saturate(145%);
+        }
+        .bal-topbar-inner {
+            max-width: 820px;
+            margin: 0 auto;
+            padding: 0.78rem 1rem;
+            display: grid;
+            grid-template-columns: auto 1fr auto;
+            align-items: center;
+            gap: 0.65rem;
+        }
+        .back-link {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.22rem;
+            text-decoration: none;
+            font-size: 0.9rem;
+            font-weight: 600;
+            padding: 0.34rem 0.55rem 0.34rem 0.25rem;
+            border-radius: 9px;
+        }
+        .trip-heading-box {
+            text-align: center;
+            min-width: 0;
+        }
+        .trip-heading {
+            margin: 0;
+            font-size: 1.08rem;
+            font-weight: 700;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .trip-subheading {
+            margin: 0.1rem 0 0;
+            font-size: 0.76rem;
+            white-space: nowrap;
+        }
+        .top-export {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.28rem;
+            text-decoration: none;
+            font-size: 0.8rem;
+            font-weight: 600;
+            border-radius: 999px;
+            padding: 0.38rem 0.78rem;
+            white-space: nowrap;
+        }
+        .page-body {
+            max-width: 820px;
+            margin: 0 auto;
+            padding: 1.15rem 1rem 2rem;
+            display: flex;
+            flex-direction: column;
+            gap: 1.1rem;
+        }
+        .seg-tabs {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            border: 1px solid var(--border);
+            border-radius: 13px;
+            padding: 0.26rem;
+            gap: 0.25rem;
+        }
+        .seg-tab {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            text-decoration: none;
+            border-radius: 10px;
+            padding: 0.58rem 0.8rem;
+            font-family: "Figtree", "Roboto", sans-serif;
+            font-size: 0.9rem;
+            font-weight: 700;
+        }
+        .report-summary {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 0.75rem;
+        }
+        .stat-card {
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 0.95rem 1rem;
+        }
+        .stat-label {
+            margin: 0 0 0.25rem;
+            font-size: 0.72rem;
+            font-weight: 600;
+            letter-spacing: 0.05em;
+            text-transform: uppercase;
+        }
+        .stat-value {
+            margin: 0;
+            font-size: 1.32rem;
+            font-weight: 800;
+        }
+        .charts-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 1rem;
+        }
+        .chart-card, .cat-card {
+            border: 1px solid var(--border);
+            border-radius: 18px;
+            padding: 1.15rem 1.2rem;
+            display: flex;
+            flex-direction: column;
+            gap: 0.95rem;
+        }
+        .section-heading {
+            margin: 0;
+            font-size: 1.02rem;
+            font-weight: 700;
+        }
+        .section-sub {
+            margin: 0;
+            font-size: 0.88rem;
+        }
+        .donut-layout {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: center;
+            gap: 1.5rem;
+        }
+        .donut-wrap {
+            position: relative;
+            width: 196px;
+            height: 196px;
+            flex-shrink: 0;
+        }
+        .donut-svg {
+            width: 100%;
+            height: 100%;
+            transform: rotate(-90deg);
+        }
+        .donut-track {
+            fill: none;
+            stroke-width: 22;
+        }
+        .donut-seg {
+            fill: none;
+            stroke-width: 22;
+            cursor: pointer;
+            transition: opacity 0.16s ease, stroke-width 0.16s ease;
+        }
+        .donut-seg.dim { opacity: 0.28; }
+        .donut-seg.active { stroke-width: 26; }
+        .donut-center {
+            position: absolute;
+            inset: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            pointer-events: none;
+            text-align: center;
+            padding: 1rem;
+        }
+        .donut-center-label {
+            margin: 0;
+            font-size: 0.72rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: var(--muted);
+        }
+        .donut-center-value {
+            margin: 0.15rem 0 0;
+            font-family: "Figtree", "Roboto", sans-serif;
+            font-size: 1.15rem;
+            font-weight: 800;
+            color: var(--text);
+        }
+        .donut-center-sub {
+            margin: 0.12rem 0 0;
+            font-size: 0.72rem;
+            color: var(--muted);
+        }
+        .donut-legend {
+            flex: 1;
+            min-width: 210px;
+            display: flex;
+            flex-direction: column;
+            gap: 0.45rem;
+        }
+        .legend-row {
+            width: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.75rem;
+            padding: 0.5rem 0.7rem;
+            border-radius: 10px;
+            border: 1px solid transparent;
+            background: var(--surface-subtle);
+            color: var(--text);
+            font: inherit;
+            font-size: 0.86rem;
+            cursor: pointer;
+            transition: border-color 0.15s ease, background-color 0.15s ease;
+        }
+        .legend-row:hover,
+        .legend-row.active {
+            border-color: var(--border-strong);
+            background: var(--surface-hover);
+        }
+        .legend-left {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-weight: 600;
+        }
+        .legend-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            flex-shrink: 0;
+        }
+        .legend-right {
+            font-size: 0.82rem;
+            color: var(--muted);
+        }
+        .daily-chart {
+            display: flex;
+            align-items: flex-end;
+            gap: 0.65rem;
+            min-height: 170px;
+            padding-top: 0.5rem;
+            overflow-x: auto;
+        }
+        .daily-col {
+            flex: 1;
+            min-width: 48px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 0.35rem;
+        }
+        .daily-val {
+            font-size: 0.68rem;
+            color: var(--muted);
+            white-space: nowrap;
+        }
+        .daily-bar-track {
+            width: 100%;
+            max-width: 42px;
+            height: 112px;
+            border-radius: 10px;
+            display: flex;
+            align-items: flex-end;
+            overflow: hidden;
+        }
+        .daily-bar {
+            width: 100%;
+            border-radius: 10px 10px 4px 4px;
+            transition: height 0.25s ease;
+        }
+        .daily-label {
+            font-size: 0.72rem;
+            font-weight: 600;
+            color: var(--muted);
+            white-space: nowrap;
+        }
+        .cat-row-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
+            margin-bottom: 0.32rem;
+            font-size: 0.88rem;
+        }
+        .cat-track {
+            height: 9px;
+            border-radius: 999px;
+            overflow: hidden;
+        }
+        .cat-fill {
+            height: 100%;
+            border-radius: 999px;
+        }
+        .action-stack {
+            display: flex;
+            flex-direction: column;
+            gap: 0.6rem;
+        }
+        .report-export-btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.45rem;
+            text-decoration: none;
+            font-family: "Figtree", "Roboto", sans-serif;
+            font-size: 0.94rem;
+            font-weight: 700;
+            padding: 0.8rem 1.1rem;
+            border-radius: 12px;
+        }
+        .action-row-2 {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 0.6rem;
+        }
+        .action-row-2 .top-export {
+            padding: 0.7rem 0.9rem;
+            border-radius: 12px;
+        }
+        .bottom-nav {
+            position: fixed;
+            left: 0.75rem;
+            right: 0.75rem;
+            bottom: 0.65rem;
+            z-index: 30;
+            border: 1px solid var(--border);
+            border-radius: 18px;
+            backdrop-filter: blur(20px) saturate(150%);
+            -webkit-backdrop-filter: blur(20px) saturate(150%);
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            padding: 0.48rem 0.25rem;
+        }
+        .nav-tab {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 0.2rem;
+            text-decoration: none;
+            font-size: 0.68rem;
+            font-weight: 600;
+            padding: 0.18rem 0;
+        }
+        /* Expense Story Card */
+        .story-card {
+            border: 1px solid var(--border-strong);
+            border-radius: 18px;
+            padding: 1.2rem 1.25rem;
+            background: var(--glass);
+            box-shadow: var(--card-shadow);
+            display: flex;
+            flex-direction: column;
+            gap: 0.9rem;
+        }
+        .story-kicker {
+            margin: 0;
+            font-size: 0.72rem;
+            font-weight: 700;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            color: var(--muted);
+        }
+        .story-headline {
+            margin: 0.25rem 0 0;
+            font-family: "Figtree", "Roboto", sans-serif;
+            font-size: clamp(1.06rem, 2.5vw, 1.28rem);
+            font-weight: 700;
+            line-height: 1.38;
+            color: var(--text);
+        }
+        .story-highlights {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 0.6rem;
+        }
+        .story-chip {
+            border: 1px solid var(--border);
+            border-radius: 13px;
+            padding: 0.7rem 0.8rem;
+            background: var(--surface-subtle);
+            display: flex;
+            flex-direction: column;
+            gap: 0.16rem;
+        }
+        .story-chip-label {
+            font-size: 0.68rem;
+            font-weight: 700;
+            letter-spacing: 0.05em;
+            text-transform: uppercase;
+            color: var(--muted);
+        }
+        .story-chip-val {
+            font-family: "Figtree", "Roboto", sans-serif;
+            font-size: 0.94rem;
+            font-weight: 700;
+            color: var(--text);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .story-chip-sub {
+            font-size: 0.74rem;
+            color: var(--muted);
+            font-variant-numeric: tabular-nums;
+        }
+        .story-chip.budget-warn { border-color: rgba(217, 119, 6, 0.5); }
+        .story-chip.budget-over { border-color: rgba(225, 29, 72, 0.55); }
+
+        /* Cumulative Spend vs Budget SVG Chart */
+        .cum-svg {
+            width: 100%;
+            height: auto;
+            display: block;
+            overflow: visible;
+        }
+        .cum-grid-line {
+            stroke: var(--border);
+            stroke-width: 1;
+        }
+        .cum-axis-label {
+            fill: var(--muted);
+            font-size: 10px;
+            font-family: "Roboto", system-ui, sans-serif;
+        }
+        .cum-budget-line {
+            stroke: var(--danger);
+            stroke-width: 1.5;
+            stroke-dasharray: 5 4;
+        }
+        .cum-budget-tag {
+            fill: var(--danger);
+            font-size: 10px;
+            font-weight: 700;
+            font-family: "Figtree", "Roboto", sans-serif;
+        }
+        .cum-area {
+            fill: var(--text);
+            opacity: 0.09;
+        }
+        .cum-line {
+            fill: none;
+            stroke: var(--text);
+            stroke-width: 2.5;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+        }
+        .cum-dot {
+            fill: var(--bg-1);
+            stroke: var(--text);
+            stroke-width: 2.2;
+            cursor: pointer;
+            transition: r 0.14s ease;
+        }
+        .cum-dot:hover { r: 6; }
+        .cum-readout {
+            margin: 0;
+            font-size: 0.82rem;
+            color: var(--muted);
+            font-variant-numeric: tabular-nums;
+        }
+        .cum-readout strong { color: var(--text); }
+
+        /* Who Paid vs Fair Share Comparison */
+        .cmp-legend {
+            display: flex;
+            gap: 1rem;
+            font-size: 0.78rem;
+            color: var(--muted);
+        }
+        .cmp-legend-item {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.35rem;
+        }
+        .cmp-swatch {
+            width: 10px;
+            height: 10px;
+            border-radius: 3px;
+            display: inline-block;
+        }
+        .cmp-swatch-paid { background: var(--text); }
+        .cmp-swatch-share { background: var(--muted); opacity: 0.55; }
+        .cmp-list {
+            display: flex;
+            flex-direction: column;
+            gap: 0.8rem;
+        }
+        .cmp-row {
+            display: flex;
+            flex-direction: column;
+            gap: 0.28rem;
+        }
+        .cmp-head {
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
+            gap: 0.5rem;
+            font-size: 0.86rem;
+        }
+        .cmp-net {
+            font-family: "Figtree", "Roboto", sans-serif;
+            font-size: 0.82rem;
+            font-weight: 700;
+            font-variant-numeric: tabular-nums;
+        }
+        .cmp-net.owed { color: #10b981; }
+        .cmp-net.owes { color: var(--danger); }
+        html[data-theme="light"] .cmp-net.owed { color: #047857; }
+        .cmp-bar-row {
+            display: grid;
+            grid-template-columns: 44px 1fr 78px;
+            align-items: center;
+            gap: 0.45rem;
+            font-size: 0.74rem;
+            color: var(--muted);
+            font-variant-numeric: tabular-nums;
+        }
+        .cmp-track {
+            height: 8px;
+            border-radius: 999px;
+            background: var(--surface-hover);
+            overflow: hidden;
+        }
+        .cmp-fill-paid {
+            height: 100%;
+            border-radius: 999px;
+            background: var(--text);
+        }
+        .cmp-fill-share {
+            height: 100%;
+            border-radius: 999px;
+            background: var(--muted);
+            opacity: 0.6;
+        }
+        .cmp-val {
+            text-align: right;
+            color: var(--text);
+            font-weight: 600;
+        }
+
+        @media (min-width: 720px) {
+            .charts-grid-2 {
+                grid-template-columns: 1.15fr 0.85fr;
+            }
+        }
+        @media (max-width: 680px) {
+            .story-highlights { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        }
+        @media (max-width: 560px) {
+            .report-summary { grid-template-columns: 1fr 1fr; }
+            .report-summary .stat-card:last-child { grid-column: span 2; }
+            .action-row-2 { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+
+<body class="has-bottom-nav">
+    <header class="bal-topbar">
+        <div class="bal-topbar-inner">
+            <a class="back-link" href="/trips/{{ trip.id }}">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <polyline points="15 18 9 12 15 6"></polyline>
+                </svg>
+                <span>Ledger</span>
+            </a>
+
+            <div class="trip-heading-box">
+                <h1 class="trip-heading">{{ trip.title }} · Reports</h1>
+                <p class="trip-subheading">{{ date_range }}</p>
+            </div>
+
+            <a class="top-export" href="/trips/{{ trip.id }}/export.csv" aria-label="Export CSV">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                    <polyline points="7 10 12 15 17 10"></polyline>
+                    <line x1="12" y1="15" x2="12" y2="3"></line>
+                </svg>
+                <span class="export-label-desktop">Export </span><span>CSV</span>
+            </a>
+        </div>
+    </header>
+
+    <main class="page-body">
+        <nav class="trip-subnav" aria-label="Trip sections">
+            <a class="subnav-pill" href="/trips/{{ trip.id }}">Ledger</a>
+            <a class="subnav-pill" href="/trips/{{ trip.id }}/balances">Balances &amp; Settle</a>
+            <a class="subnav-pill active" href="/trips/{{ trip.id }}/reports" aria-current="page">Reports</a>
+            <a class="subnav-pill" href="/trips/{{ trip.id }}/receipts">Receipts</a>
+            <a class="subnav-pill" href="/trips/{{ trip.id }}/summary">Summary / PDF</a>
+        </nav>
+
+        {% include "partials/site_banner.html" %}
+
+        {% if story %}
+        <section class="story-card" aria-label="Trip spending story">
+            <div>
+                <p class="story-kicker">Your Trip Spending Story</p>
+                <p class="story-headline">{{ story.headline }}</p>
+            </div>
+            <div class="story-highlights">
+                <div class="story-chip">
+                    <span class="story-chip-label">Biggest Expense</span>
+                    <span class="story-chip-val" title="{{ story.biggest_title }}">{{ story.biggest_title }}</span>
+                    <span class="story-chip-sub">{{ story.biggest_amount }} &bull; {{ story.biggest_category }}</span>
+                </div>
+                <div class="story-chip">
+                    <span class="story-chip-label">Peak Day</span>
+                    <span class="story-chip-val">{{ story.peak_day_label }}</span>
+                    <span class="story-chip-sub">{{ story.peak_day_amount }} ({{ story.peak_day_count }} item{{ '' if story.peak_day_count == 1 else 's' }})</span>
+                </div>
+                <div class="story-chip">
+                    <span class="story-chip-label">Top Payer</span>
+                    <span class="story-chip-val">{{ story.top_payer_name }}</span>
+                    <span class="story-chip-sub">{{ story.top_payer_amount }} ({{ story.top_payer_pct }}%)</span>
+                </div>
+                <div class="story-chip {{ 'budget-over' if story.budget_status == 'over' else ('budget-warn' if story.budget_status == 'warn' else '') }}">
+                    <span class="story-chip-label">Budget Pace</span>
+                    <span class="story-chip-val">{{ story.daily_avg_display }}/day</span>
+                    <span class="story-chip-sub">{{ story.budget_note or 'No budget target set' }}</span>
+                </div>
+            </div>
+        </section>
+        {% endif %}
+
+        <div class="report-summary">
+            <div class="stat-card">
+                <p class="stat-label">Total Spent</p>
+                <p class="stat-value">{{ total_spent_display }}</p>
+            </div>
+            <div class="stat-card">
+                <p class="stat-label">Expenses Logged</p>
+                <p class="stat-value">{{ expense_count }}</p>
+            </div>
+            <div class="stat-card">
+                <p class="stat-label">Top Category</p>
+                <p class="stat-value">{{ top_category }}</p>
+            </div>
+        </div>
+
+        <div class="charts-grid">
+            <div class="chart-card">
+                <h2 class="section-heading">Category Breakdown (Donut Chart)</h2>
+                {% if donut_segments %}
+                <div class="donut-layout">
+                    <div class="donut-wrap">
+                        <svg id="category-donut" class="donut-svg" viewBox="0 0 180 180" role="img" aria-label="Spend by category donut chart">
+                            <circle class="donut-track" cx="90" cy="90" r="68"></circle>
+                            {% for seg in donut_segments %}
+                            <circle
+                                class="donut-seg"
+                                cx="90"
+                                cy="90"
+                                r="68"
+                                stroke="{{ seg.color }}"
+                                stroke-dasharray="{{ seg.dash_len }} {{ donut_circumference }}"
+                                stroke-dashoffset="{{ seg.dash_offset }}"
+                                data-seg-key="{{ seg.key }}"
+                                data-seg-name="{{ seg.name }}"
+                                data-seg-amount="{{ seg.amount_display }}"
+                                data-seg-pct="{{ seg.pct_label }}"
+                            ></circle>
+                            {% endfor %}
+                        </svg>
+                        <div class="donut-center">
+                            <p id="donut-center-label" class="donut-center-label">Total</p>
+                            <p id="donut-center-value" class="donut-center-value">{{ total_spent_display }}</p>
+                            <p id="donut-center-sub" class="donut-center-sub">{{ donut_segments|length }} categor{{ 'y' if donut_segments|length == 1 else 'ies' }}</p>
+                        </div>
+                    </div>
+
+                    <div class="donut-legend" aria-label="Category chart legend">
+                        {% for seg in category_rows %}
+                        <button
+                            type="button"
+                            class="legend-row"
+                            data-seg-key="{{ seg.key }}"
+                            data-seg-name="{{ seg.name }}"
+                            data-seg-amount="{{ seg.amount_display }}"
+                            data-seg-pct="{{ seg.pct_label }}"
+                        >
+                            <span class="legend-left">
+                                <span class="legend-dot" style="background: {{ seg.color }};"></span>
+                                <span>{{ seg.name }}</span>
+                            </span>
+                            <span class="legend-right"><strong>{{ seg.amount_display }}</strong> &bull; {{ seg.pct_label }}</span>
+                        </button>
+                        {% endfor %}
+                    </div>
+                </div>
+                {% else %}
+                <p class="section-sub">Add expenses to see your category donut chart.</p>
+                {% endif %}
+            </div>
+
+            <div class="chart-card">
+                <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0.5rem;">
+                    <h2 class="section-heading">Cumulative Spend vs Budget</h2>
+                    <p id="cum-readout" class="cum-readout">
+                        {% if cumulative_chart %}Hover a point to inspect daily &amp; running totals{% endif %}
+                    </p>
+                </div>
+                {% if cumulative_chart %}
+                <svg id="cumulative-chart" class="cum-svg" viewBox="0 0 520 176" role="img" aria-label="Cumulative spend vs budget chart">
+                    <line class="cum-grid-line" x1="{{ cumulative_chart.pad_l }}" y1="{{ cumulative_chart.top_y }}" x2="{{ cumulative_chart.right_x }}" y2="{{ cumulative_chart.top_y }}"></line>
+                    <line class="cum-grid-line" x1="{{ cumulative_chart.pad_l }}" y1="{{ cumulative_chart.mid_y }}" x2="{{ cumulative_chart.right_x }}" y2="{{ cumulative_chart.mid_y }}"></line>
+                    <line class="cum-grid-line" x1="{{ cumulative_chart.pad_l }}" y1="{{ cumulative_chart.base_y }}" x2="{{ cumulative_chart.right_x }}" y2="{{ cumulative_chart.base_y }}"></line>
+
+                    <text class="cum-axis-label" x="{{ cumulative_chart.pad_l - 8 }}" y="{{ cumulative_chart.top_y + 4 }}" text-anchor="end">{{ cumulative_chart.axis_max_display }}</text>
+                    <text class="cum-axis-label" x="{{ cumulative_chart.pad_l - 8 }}" y="{{ cumulative_chart.mid_y + 4 }}" text-anchor="end">{{ cumulative_chart.axis_mid_display }}</text>
+                    <text class="cum-axis-label" x="{{ cumulative_chart.pad_l - 8 }}" y="{{ cumulative_chart.base_y + 4 }}" text-anchor="end">0</text>
+
+                    {% if cumulative_chart.budget_y is not none %}
+                    <line class="cum-budget-line" x1="{{ cumulative_chart.pad_l }}" y1="{{ cumulative_chart.budget_y }}" x2="{{ cumulative_chart.right_x }}" y2="{{ cumulative_chart.budget_y }}"></line>
+                    <text class="cum-budget-tag" x="{{ cumulative_chart.right_x }}" y="{{ cumulative_chart.budget_y - 5 }}" text-anchor="end">Budget {{ cumulative_chart.budget_display }}</text>
+                    {% endif %}
+
+                    <path class="cum-area" d="{{ cumulative_chart.area_path }}"></path>
+                    <path class="cum-line" d="{{ cumulative_chart.line_path }}"></path>
+
+                    {% for pt in cumulative_chart.points %}
+                    <circle
+                        class="cum-dot"
+                        cx="{{ pt.x }}"
+                        cy="{{ pt.y }}"
+                        r="4.2"
+                        tabindex="0"
+                        data-cum-label="{{ pt.label }}"
+                        data-cum-total="{{ pt.cumulative_display }}"
+                        data-cum-day="{{ pt.daily_display }}"
+                    ><title>{{ pt.label }}: Total {{ pt.cumulative_display }} (+{{ pt.daily_display }} that day)</title></circle>
+                    {% if loop.first or loop.last or loop.length <= 7 %}
+                    <text class="cum-axis-label" x="{{ pt.x }}" y="{{ cumulative_chart.base_y + 18 }}" text-anchor="middle">{{ pt.label }}</text>
+                    {% endif %}
+                    {% endfor %}
+                </svg>
+                {% else %}
+                <p class="section-sub">Add expenses to track your cumulative spend curve against budget.</p>
+                {% endif %}
+            </div>
+
+            <div class="charts-grid charts-grid-2">
+                <div class="chart-card">
+                    <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0.5rem;">
+                        <h2 class="section-heading">Who Paid vs Fair Share</h2>
+                        <div class="cmp-legend">
+                            <span class="cmp-legend-item"><span class="cmp-swatch cmp-swatch-paid"></span>Paid</span>
+                            <span class="cmp-legend-item"><span class="cmp-swatch cmp-swatch-share"></span>Share</span>
+                        </div>
+                    </div>
+                    {% if payer_comparison_rows and story %}
+                    <div id="payer-comparison-chart" class="cmp-list" aria-label="Paid vs fair share comparison">
+                        {% for r in payer_comparison_rows %}
+                        <div class="cmp-row">
+                            <div class="cmp-head">
+                                <strong>{{ r.name }}</strong>
+                                <span class="cmp-net {{ r.status_kind }}">{{ r.net_display }}</span>
+                            </div>
+                            <div class="cmp-bar-row">
+                                <span>Paid</span>
+                                <div class="cmp-track"><div class="cmp-fill-paid" style="width: {{ r.paid_pct }}%;"></div></div>
+                                <span class="cmp-val">{{ r.paid_display }}</span>
+                            </div>
+                            <div class="cmp-bar-row">
+                                <span>Share</span>
+                                <div class="cmp-track"><div class="cmp-fill-share" style="width: {{ r.share_pct }}%;"></div></div>
+                                <span class="cmp-val">{{ r.share_display }}</span>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                    {% else %}
+                    <p class="section-sub">Add expenses to see each member's contribution vs fair share.</p>
+                    {% endif %}
+                </div>
+
+                <div class="chart-card">
+                    <h2 class="section-heading">Daily Spend Chart</h2>
+                    {% if daily_rows %}
+                    <div id="daily-spend-chart" class="daily-chart" role="img" aria-label="Daily spend bar chart">
+                        {% for d in daily_rows %}
+                        <div class="daily-col" title="{{ d.label }}: {{ d.amount_display }} ({{ d.count }} expense{{ '' if d.count == 1 else 's' }})">
+                            <span class="daily-val">{{ d.amount_display }}</span>
+                            <div class="daily-bar-track">
+                                <div class="daily-bar" style="height: {{ d.height_pct }}%;"></div>
+                            </div>
+                            <span class="daily-label">{{ d.short_label }}</span>
+                        </div>
+                        {% endfor %}
+                    </div>
+                    {% else %}
+                    <p class="section-sub">Add expenses to see your daily spending trend.</p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <div class="cat-card">
+            <h2 class="section-heading">Spend by Category</h2>
+            {% for row in category_rows %}
+            <div>
+                <div class="cat-row-top">
+                    <span><strong>{{ row.name }}</strong></span>
+                    <span style="color: var(--muted);">{{ row.amount_display }} ({{ row.pct }}%)</span>
+                </div>
+                <div class="cat-track">
+                    <div class="cat-fill" style="width: {{ row.pct }}%; background: {{ row.color }};"></div>
+                </div>
+            </div>
+            {% else %}
+            <p class="section-sub">No expenses yet to break down.</p>
+            {% endfor %}
+        </div>
+
+        <div class="action-stack">
+            <a class="report-export-btn" href="/trips/{{ trip.id }}/export.csv">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                    <polyline points="7 10 12 15 17 10"></polyline>
+                    <line x1="12" y1="15" x2="12" y2="3"></line>
+                </svg>
+                <span>Export CSV Report</span>
+            </a>
+            <div class="action-row-2">
+                <a class="top-export" href="/trips/{{ trip.id }}/summary">Printable / Save PDF Summary &rarr;</a>
+                <a class="top-export" href="/trips/{{ trip.id }}/receipts">View Receipt Gallery &rarr;</a>
+            </div>
+        </div>
+    </main>
+
+    <nav class="bottom-nav" aria-label="Trip navigation">
+        <a class="nav-tab" href="/trips">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="2" y="7" width="20" height="14" rx="2"></rect>
+                <path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2"></path>
+            </svg>
+            <span>Trips</span>
+        </a>
+        <a class="nav-tab" href="/trips/{{ trip.id }}#quick-add">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="9"></circle>
+                <line x1="12" y1="8" x2="12" y2="16"></line>
+                <line x1="8" y1="12" x2="16" y2="12"></line>
+            </svg>
+            <span>Add</span>
+        </a>
+        <a class="nav-tab" href="/trips/{{ trip.id }}/receipts">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16l3-2 3 2 2-2 2 2 3-2 3 2V8z"></path>
+                <line x1="8" y1="10" x2="16" y2="10"></line>
+                <line x1="8" y1="14" x2="13" y2="14"></line>
+            </svg>
+            <span>Receipts</span>
+        </a>
+        <a class="nav-tab" href="/trips/{{ trip.id }}/balances">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polyline points="17 1 21 5 17 9"></polyline>
+                <path d="M3 11V9a4 4 0 0 1 4-4h14"></path>
+                <polyline points="7 23 3 19 7 15"></polyline>
+                <path d="M21 13v2a4 4 0 0 1-4 4H3"></path>
+            </svg>
+            <span>Settlements</span>
+        </a>
+        <a class="nav-tab active" href="/trips/{{ trip.id }}/reports" aria-current="page">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <line x1="18" y1="20" x2="18" y2="10"></line>
+                <line x1="12" y1="20" x2="12" y2="4"></line>
+                <line x1="6" y1="20" x2="6" y2="14"></line>
+            </svg>
+            <span>Reports</span>
+        </a>
+    </nav>
+
+    <script>
+        (function () {
+            const segs = document.querySelectorAll(".donut-seg");
+            const legendRows = document.querySelectorAll(".legend-row");
+            const centerLabel = document.getElementById("donut-center-label");
+            const centerValue = document.getElementById("donut-center-value");
+            const centerSub = document.getElementById("donut-center-sub");
+            if (!segs.length || !centerLabel || !centerValue || !centerSub) return;
+
+            const defaultLabel = centerLabel.textContent;
+            const defaultValue = centerValue.textContent;
+            const defaultSub = centerSub.textContent;
+
+            function highlight(key, name, amount, pct) {
+                segs.forEach((s) => {
+                    const match = s.dataset.segKey === key;
+                    s.classList.toggle("active", match);
+                    s.classList.toggle("dim", !match);
+                });
+                legendRows.forEach((r) => {
+                    r.classList.toggle("active", r.dataset.segKey === key);
+                });
+                centerLabel.textContent = name;
+                centerValue.textContent = amount;
+                centerSub.textContent = pct;
+            }
+
+            function reset() {
+                segs.forEach((s) => s.classList.remove("active", "dim"));
+                legendRows.forEach((r) => r.classList.remove("active"));
+                centerLabel.textContent = defaultLabel;
+                centerValue.textContent = defaultValue;
+                centerSub.textContent = defaultSub;
+            }
+
+            [...segs, ...legendRows].forEach((el) => {
+                el.addEventListener("mouseenter", () => {
+                    highlight(el.dataset.segKey, el.dataset.segName, el.dataset.segAmount, el.dataset.segPct);
+                });
+                el.addEventListener("mouseleave", reset);
+                el.addEventListener("focus", () => {
+                    highlight(el.dataset.segKey, el.dataset.segName, el.dataset.segAmount, el.dataset.segPct);
+                });
+                el.addEventListener("blur", reset);
+            });
+
+            // Cumulative chart hover/focus readout
+            const cumReadout = document.getElementById("cum-readout");
+            const cumDots = document.querySelectorAll(".cum-dot");
+            if (cumReadout && cumDots.length) {
+                const defaultReadout = cumReadout.textContent;
+                cumDots.forEach((dot) => {
+                    const show = () => {
+                        cumReadout.innerHTML = `<strong>${dot.dataset.cumLabel}</strong>: Total <strong>${dot.dataset.cumTotal}</strong> (+${dot.dataset.cumDay} that day)`;
+                    };
+                    const hide = () => {
+                        cumReadout.textContent = defaultReadout;
+                    };
+                    dot.addEventListener("mouseenter", show);
+                    dot.addEventListener("focus", show);
+                    dot.addEventListener("mouseleave", hide);
+                    dot.addEventListener("blur", hide);
+                });
+            }
+        })();
+    </script>
+</body>
+
+</html>

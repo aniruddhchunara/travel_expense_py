@@ -1,0 +1,39 @@
+<section id="kpi-strip" class="kpi-strip-wrap" aria-label="Trip summary"{% if oob %} hx-swap-oob="outerHTML"{% endif %}>
+    <div class="kpi-grid">
+        <div class="kpi-card">
+            <p class="kpi-label">Spent</p>
+            <p class="kpi-value">{{ spent_display }}</p>
+        </div>
+        <div class="kpi-card">
+            <p class="kpi-label">Budget Left</p>
+            <p class="kpi-value {{ 'over' if over_budget else ('warn' if budget_alert_level == 'warn' else 'accent') }}">{{ budget_left_display }}</p>
+        </div>
+        <div class="kpi-card">
+            <p class="kpi-label">Daily Avg</p>
+            <p class="kpi-value">{{ daily_avg_display }}</p>
+        </div>
+    </div>
+
+    {% if has_budget %}
+    <div class="budget-bar-card">
+        <div class="budget-bar-meta">
+            <span>Budget progress: <strong>{{ spent_display }}</strong> / {{ budget_display }}</span>
+            <span class="budget-bar-pct {{ budget_alert_level }}">{{ budget_pct }}%</span>
+        </div>
+        <div class="budget-track" role="progressbar" aria-valuenow="{{ budget_pct }}" aria-valuemin="0" aria-valuemax="100">
+            <div class="budget-fill {{ budget_alert_level }}" style="width: {{ budget_bar_pct }}%;"></div>
+        </div>
+    </div>
+    {% endif %}
+
+    {% if budget_alert_message %}
+    <div class="budget-alert budget-alert-{{ budget_alert_level }}" role="alert">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
+            <line x1="12" y1="9" x2="12" y2="13"></line>
+            <line x1="12" y1="17" x2="12.01" y2="17"></line>
+        </svg>
+        <span>{{ budget_alert_message }}</span>
+    </div>
+    {% endif %}
+</section>

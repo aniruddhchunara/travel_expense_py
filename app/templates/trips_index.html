@@ -1,0 +1,1053 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="{{ 'light' if request.cookies.get('rl_theme') == 'light' else 'dark' }}">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>My Trips — RoamLedger</title>
+    <link rel="icon" type="image/png" href="/static/favicon.png?v=1" />
+    <link rel="apple-touch-icon" href="/static/apple-touch-icon.png?v=1" />
+    <link rel="manifest" href="/manifest.json" />
+    <meta name="theme-color" content="#000000" />
+  <script src="/static/theme.js?v=1"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@600;700;800&family=Roboto:wght@400;500;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/static/theme.css?v=5" />
+  <style>
+    :root {
+      --font-sans: "Roboto", system-ui, -apple-system, sans-serif;
+      --font-display: "Figtree", "Roboto", system-ui, sans-serif;
+      --bg-0: #000000;
+      --bg-1: #050507;
+      --glass: rgba(14, 16, 22, 0.62);
+      --glass-strong: rgba(12, 14, 20, 0.82);
+      --glass-input: rgba(6, 8, 12, 0.78);
+      --border: rgba(255, 255, 255, 0.11);
+      --border-glow: rgba(45, 212, 191, 0.48);
+      --text: #f8fafc;
+      --muted: #9ca3af;
+      --teal: #14b8a6;
+      --teal-bright: #2dd4bf;
+      --blue-teal: #38bdf8;
+      --warn: #f59e0b;
+      --danger: #fb7185;
+      --ease: cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+      background: var(--bg-0);
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: var(--font-sans);
+      color: var(--text);
+      -webkit-font-smoothing: antialiased;
+      background:
+        radial-gradient(ellipse 70% 45% at 15% -5%, rgba(20, 184, 166, 0.28), transparent 60%),
+        radial-gradient(ellipse 55% 42% at 90% 10%, rgba(99, 102, 241, 0.22), transparent 58%),
+        radial-gradient(ellipse 65% 48% at 50% 105%, rgba(16, 185, 129, 0.2), transparent 65%),
+        linear-gradient(180deg, #030305 0%, #000000 55%, #000000 100%);
+      background-attachment: fixed;
+      padding: 1.5rem 1.15rem 3.25rem;
+    }
+
+    .frame {
+      max-width: 1180px;
+      margin: 0 auto;
+      background: rgba(8, 10, 14, 0.64);
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      box-shadow:
+        0 28px 80px rgba(0, 0, 0, 0.5),
+        inset 0 1px 0 rgba(255, 255, 255, 0.1);
+      backdrop-filter: blur(22px) saturate(145%);
+      -webkit-backdrop-filter: blur(22px) saturate(145%);
+      overflow: hidden;
+    }
+
+    /* Sticky Glass Top Bar */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.85rem;
+      padding: 0.95rem 1.5rem;
+      border-bottom: 1px solid rgba(110, 231, 210, 0.14);
+      background: rgba(5, 6, 9, 0.78);
+      backdrop-filter: blur(18px) saturate(140%);
+      -webkit-backdrop-filter: blur(18px) saturate(140%);
+    }
+
+    h1, h2, .brand, .section-title, .trip-name, .trip-heading, .panel-heading, .kpi-value {
+      font-family: var(--font-display);
+    }
+
+    .kpi-value, .budget-meta, .budget-meta strong, .budget-pct, .exp-base, .settlement-amt {
+      font-variant-numeric: tabular-nums;
+    }
+
+    .earth-logo {
+      position: relative;
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      flex-shrink: 0;
+      background-color: #0b4f6c;
+      background-image: url("/static/logo.png?v=1");
+      background-repeat: repeat-x;
+      background-position: 0% 50%;
+      background-size: 200% 100%;
+      border: 1px solid rgba(153, 246, 228, 0.5);
+      box-shadow:
+        inset -7px -5px 11px rgba(2, 6, 23, 0.8),
+        inset 4px 3px 7px rgba(153, 246, 228, 0.35),
+        0 0 18px rgba(45, 212, 191, 0.42);
+      animation: earthLogoSpin 14s linear infinite;
+    }
+
+    @keyframes earthLogoSpin {
+      from { background-position: 0% 50%; }
+      to   { background-position: 200% 50%; }
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.6rem;
+      text-decoration: none;
+      color: var(--text);
+      font-weight: 700;
+      font-size: 1.18rem;
+      letter-spacing: -0.02em;
+    }
+
+    .brand-icon {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      background: radial-gradient(circle at 30% 30%, #5eead4, #0f766e);
+      box-shadow: 0 0 18px rgba(45, 212, 191, 0.48);
+      font-size: 0.95rem;
+    }
+
+    .nav {
+      display: flex;
+      align-items: center;
+      gap: 1.35rem;
+      font-size: 0.9rem;
+    }
+
+    .nav a {
+      color: var(--muted);
+      text-decoration: none;
+      padding: 0.35rem 0;
+      border-bottom: 2px solid transparent;
+      transition: color 0.18s var(--ease), border-color 0.18s var(--ease);
+    }
+
+    .nav a:hover,
+    .nav a.active {
+      color: var(--text);
+      border-bottom-color: var(--teal-bright);
+    }
+
+    .user-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.55rem;
+    }
+
+    .user-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      padding: 0.28rem 0.78rem 0.28rem 0.34rem;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(148, 184, 190, 0.24);
+      font-size: 0.84rem;
+      color: var(--text);
+      text-decoration: none;
+      max-width: 220px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      transition: background-color 0.16s var(--ease), border-color 0.16s var(--ease);
+    }
+
+    .user-pill:hover {
+      background: rgba(255, 255, 255, 0.12);
+      border-color: var(--border-glow);
+    }
+
+    .user-mini-avatar {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      flex-shrink: 0;
+      object-fit: cover;
+      background: linear-gradient(135deg, #2dd4bf, #0f766e);
+      color: #032026;
+      font-size: 0.72rem;
+      font-weight: 800;
+      display: inline-grid;
+      place-items: center;
+      text-transform: uppercase;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.38rem;
+      padding: 0.54rem 1rem;
+      border-radius: 10px;
+      font: inherit;
+      font-weight: 600;
+      font-size: 0.88rem;
+      text-decoration: none;
+      cursor: pointer;
+      border: 1px solid var(--border);
+      transition: transform 0.16s var(--ease), filter 0.18s var(--ease), background-color 0.18s var(--ease), border-color 0.18s var(--ease), box-shadow 0.18s var(--ease);
+    }
+
+    .btn:active {
+      transform: scale(0.97);
+    }
+
+    .btn:focus-visible {
+      outline: 2px solid var(--teal-bright);
+      outline-offset: 2px;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #2dd4bf, #0f766e);
+      border-color: rgba(94, 234, 212, 0.45);
+      color: #032026;
+      box-shadow: 0 4px 20px rgba(20, 184, 166, 0.28);
+    }
+
+    .btn-primary:hover {
+      filter: brightness(1.08);
+      transform: translateY(-1px);
+      box-shadow: 0 8px 26px rgba(20, 184, 166, 0.36);
+    }
+
+    .btn-ghost {
+      background: rgba(255, 255, 255, 0.055);
+      color: var(--text);
+      border-color: rgba(148, 184, 190, 0.24);
+    }
+
+    .btn-ghost:hover {
+      background: rgba(255, 255, 255, 0.12);
+      border-color: var(--border-glow);
+    }
+
+    .content {
+      padding: 1.65rem 1.5rem 2rem;
+    }
+
+    /* KPI Strip */
+    .kpis {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 1rem;
+      margin-bottom: 1.65rem;
+    }
+
+    .kpi-card {
+      position: relative;
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 0.9rem;
+      padding: 1.2rem 1.35rem;
+      border-radius: 18px;
+      background: var(--glass);
+      border: 1px solid var(--border);
+      box-shadow:
+        0 10px 28px rgba(0, 0, 0, 0.24),
+        inset 0 1px 0 rgba(255, 255, 255, 0.09);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      transition: transform 0.2s var(--ease), border-color 0.2s var(--ease);
+    }
+
+    .kpi-card:hover {
+      transform: translateY(-2px);
+      border-color: var(--border-glow);
+    }
+
+    .kpi-label {
+      font-size: 0.8rem;
+      color: var(--muted);
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      margin-bottom: 0.4rem;
+    }
+
+    .kpi-value {
+      font-size: 1.85rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      line-height: 1.1;
+    }
+
+    .sparkline {
+      width: 88px;
+      height: 40px;
+      flex-shrink: 0;
+    }
+
+    /* Smooth Collapsible Drawer */
+    .drawer-wrap {
+      display: grid;
+      grid-template-rows: 0fr;
+      opacity: 0;
+      transition: grid-template-rows 0.3s var(--ease), opacity 0.22s var(--ease), margin-bottom 0.3s var(--ease);
+      margin-bottom: 0;
+    }
+
+    .drawer-wrap.open {
+      grid-template-rows: 1fr;
+      opacity: 1;
+      margin-bottom: 1.65rem;
+    }
+
+    .drawer-inner {
+      overflow: hidden;
+    }
+
+    .drawer {
+      padding: 1.15rem 1.25rem;
+      border-radius: 18px;
+      background: var(--glass-strong);
+      border: 1px solid var(--border-glow);
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.09);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+    }
+
+    .drawer-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+      gap: 0.72rem;
+    }
+
+    .drawer input,
+    .drawer select,
+    .search-input {
+      width: 100%;
+      padding: 0.62rem 0.85rem;
+      border-radius: 11px;
+      border: 1px solid var(--border);
+      background: var(--glass-input);
+      color: var(--text);
+      font: inherit;
+      font-size: 0.9rem;
+      color-scheme: dark;
+      transition: border-color 0.18s var(--ease), box-shadow 0.18s var(--ease);
+    }
+
+    .drawer input::placeholder,
+    .search-input::placeholder {
+      color: rgba(148, 184, 190, 0.65);
+    }
+
+    .drawer input:focus,
+    .drawer select:focus,
+    .search-input:focus {
+      outline: none;
+      border-color: var(--teal-bright);
+      box-shadow: 0 0 0 3px rgba(45, 212, 191, 0.18);
+    }
+
+    /* Section Header */
+    .section-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.9rem;
+      margin-bottom: 0.95rem;
+    }
+
+    .section-title-group {
+      display: flex;
+      align-items: center;
+      gap: 0.8rem;
+      flex-wrap: wrap;
+    }
+
+    .section-title {
+      margin: 0;
+      font-size: 1.32rem;
+      font-weight: 700;
+      letter-spacing: -0.015em;
+    }
+
+    .active-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      font-size: 0.83rem;
+      color: var(--muted);
+    }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--teal-bright);
+      box-shadow: 0 0 10px var(--teal-bright);
+    }
+
+    .icon-btns {
+      display: flex;
+      gap: 0.4rem;
+    }
+
+    .icon-btn {
+      width: 32px;
+      height: 32px;
+      border-radius: 999px;
+      border: 1px solid rgba(148, 184, 190, 0.25);
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--muted);
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+      font-size: 0.85rem;
+      transition: color 0.16s var(--ease), border-color 0.16s var(--ease), background-color 0.16s var(--ease);
+    }
+
+    .icon-btn:hover {
+      color: var(--text);
+      background: rgba(255, 255, 255, 0.12);
+      border-color: var(--border-glow);
+    }
+
+    .toolbar-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.6rem;
+      margin-bottom: 1.15rem;
+    }
+
+    .search-input {
+      flex: 1 1 220px;
+      min-width: 0;
+    }
+
+    .currency-filter {
+      flex: 0 0 140px;
+    }
+
+    /* Trip Cards Grid */
+    .trips-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 1.1rem;
+    }
+
+    .trip-card {
+      display: flex;
+      flex-direction: column;
+      gap: 0.95rem;
+      padding: 1.3rem;
+      border-radius: 18px;
+      background: var(--glass);
+      border: 1px solid var(--border);
+      box-shadow:
+        0 10px 28px rgba(0, 0, 0, 0.22),
+        inset 0 1px 0 rgba(255, 255, 255, 0.09);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      transition: transform 0.22s var(--ease), border-color 0.22s var(--ease), box-shadow 0.22s var(--ease);
+    }
+
+    .trip-card:hover {
+      transform: translateY(-3px);
+      border-color: var(--border-glow);
+      box-shadow:
+        0 16px 38px rgba(0, 0, 0, 0.34),
+        0 0 0 1px rgba(45, 212, 191, 0.12),
+        inset 0 1px 0 rgba(255, 255, 255, 0.14);
+    }
+
+    .trip-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 0.7rem;
+    }
+
+    .trip-name {
+      margin: 0;
+      font-size: 1.24rem;
+      font-weight: 700;
+      text-transform: capitalize;
+    }
+
+    .trip-dates {
+      margin-top: 0.22rem;
+      font-size: 0.84rem;
+      color: var(--muted);
+    }
+
+    .currency-badge {
+      padding: 0.26rem 0.62rem;
+      border-radius: 8px;
+      font-size: 0.76rem;
+      font-weight: 700;
+      color: #99f6e4;
+      background: rgba(20, 184, 166, 0.16);
+      border: 1px solid rgba(45, 212, 191, 0.36);
+      white-space: nowrap;
+    }
+
+    .budget-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 0.5rem;
+      font-size: 0.88rem;
+      margin-bottom: 0.45rem;
+    }
+
+    .budget-pct {
+      color: var(--muted);
+      font-size: 0.82rem;
+    }
+
+    .progress-track {
+      height: 8px;
+      width: 100%;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.09);
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--blue-teal), var(--teal-bright));
+      box-shadow: 0 0 10px rgba(45, 212, 191, 0.35);
+      transition: width 0.5s var(--ease);
+    }
+
+    .progress-fill.warn {
+      background: linear-gradient(90deg, #f59e0b, #fbbf24);
+      box-shadow: 0 0 10px rgba(245, 158, 11, 0.32);
+    }
+
+    .progress-fill.over {
+      background: linear-gradient(90deg, #e11d48, var(--danger));
+      box-shadow: 0 0 10px rgba(251, 113, 133, 0.35);
+    }
+
+    .trip-foot {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.84rem;
+      color: var(--muted);
+    }
+
+    .members-inline {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .avatar-stack {
+      display: inline-flex;
+      align-items: center;
+    }
+
+    .stack-avatar {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      object-fit: cover;
+      border: 2px solid #0b0e14;
+      background: rgba(20, 184, 166, 0.22);
+      color: #99f6e4;
+      font-size: 0.62rem;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      margin-left: -7px;
+      flex-shrink: 0;
+    }
+
+    .stack-avatar:first-child {
+      margin-left: 0;
+    }
+
+    .card-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.65rem;
+      margin-top: auto;
+    }
+
+    .card-actions .btn {
+      min-width: 0;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .empty-glass {
+      text-align: center;
+      padding: 2.75rem 1.25rem;
+      border-radius: 18px;
+      background: var(--glass);
+      border: 1px dashed rgba(110, 231, 210, 0.3);
+      backdrop-filter: blur(14px);
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+      @keyframes riseIn {
+        from { opacity: 0; transform: translateY(10px); }
+        to { opacity: 1; transform: translateY(0); }
+      }
+
+      .kpi-card, .trip-card {
+        animation: riseIn 0.38s var(--ease) both;
+      }
+
+      .trips-grid .trip-card:nth-child(2) { animation-delay: 0.04s; }
+      .trips-grid .trip-card:nth-child(3) { animation-delay: 0.08s; }
+      .trips-grid .trip-card:nth-child(4) { animation-delay: 0.12s; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        transition-duration: 0.01ms !important;
+        animation-duration: 0.01ms !important;
+      }
+    }
+
+    @media (max-width: 1024px) {
+      .trips-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 780px) {
+      .kpis,
+      .trips-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .nav {
+        display: none;
+      }
+
+      .content {
+        padding: 1.2rem 1rem 1.5rem;
+      }
+
+      .topbar {
+        padding: 0.85rem 1rem;
+      }
+    }
+
+    @media (max-width: 440px) {
+      body {
+        padding: 0.75rem 0.65rem 2.25rem;
+      }
+
+      .frame {
+        border-radius: 18px;
+      }
+
+      .card-actions {
+        grid-template-columns: 1fr;
+      }
+
+      .kpi-value {
+        font-size: 1.55rem;
+      }
+
+      .currency-filter {
+        flex: 1 1 100%;
+      }
+    }
+      .portfolio-card {
+        margin-top: 1.15rem;
+        padding: 1.1rem 1.2rem;
+        border-radius: 18px;
+        border: 1px solid var(--border);
+        background: var(--glass);
+        box-shadow: var(--card-shadow);
+      }
+      .portfolio-head {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 0.5rem;
+        margin-bottom: 0.85rem;
+      }
+      .portfolio-title {
+        margin: 0;
+        font-family: var(--font-display);
+        font-size: 1.02rem;
+        font-weight: 700;
+        color: var(--text);
+      }
+      .portfolio-sub {
+        margin: 0;
+        font-size: 0.82rem;
+        color: var(--muted);
+      }
+      .portfolio-sub strong { color: var(--text); }
+      .portfolio-bars {
+        display: flex;
+        flex-direction: column;
+        gap: 0.72rem;
+      }
+      .pbar-link {
+        display: flex;
+        flex-direction: column;
+        gap: 0.28rem;
+        text-decoration: none;
+        padding: 0.45rem 0.55rem;
+        border-radius: 12px;
+        border: 1px solid transparent;
+        transition: background-color 0.15s ease, border-color 0.15s ease;
+      }
+      .pbar-link:hover {
+        background: var(--surface-subtle);
+        border-color: var(--border);
+      }
+      .pbar-top {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        gap: 0.5rem;
+        font-size: 0.86rem;
+        color: var(--text);
+        font-variant-numeric: tabular-nums;
+      }
+      .pbar-meta {
+        font-size: 0.78rem;
+        color: var(--muted);
+      }
+      .pbar-track {
+        position: relative;
+        height: 9px;
+        border-radius: 999px;
+        background: var(--surface-hover);
+        overflow: hidden;
+      }
+      .pbar-fill {
+        height: 100%;
+        border-radius: 999px;
+        background: var(--text);
+      }
+      .pbar-fill.warn { background: #d97706; }
+      .pbar-fill.over { background: #e11d48; }
+    </style>
+  </head>
+
+<body>
+  <div class="frame">
+    <header class="topbar">
+      <a class="brand" href="/">
+        <span class="earth-logo" aria-hidden="true"></span>
+        <span>RoamLedger</span>
+      </a>
+
+      <nav class="nav" aria-label="Primary">
+        <a href="/">Home</a>
+        <a href="/trips" class="active" aria-current="page">Trips</a>
+        {% if current_user %}
+        <a href="/account">Account</a>
+        {% endif %}
+      </nav>
+
+      <div class="user-actions">
+        {% if current_user %}
+        <a class="user-pill" href="/account" title="Manage account &amp; photo">
+          {% if current_user.avatar_key %}
+          <img class="user-mini-avatar" src="/account/avatar/{{ current_user.id }}" alt="" />
+          {% else %}
+          <span class="user-mini-avatar" aria-hidden="true">{{ current_user.full_name[:1] }}</span>
+          {% endif %}
+          <span>{{ current_user.full_name }} ({{ current_user.home_currency or 'INR' }})</span>
+        </a>
+        <form method="post" action="/auth/logout" style="margin:0;">
+          <button type="submit" class="btn btn-ghost">Logout</button>
+        </form>
+        {% endif %}
+        <button type="button" id="trips-theme-toggle" class="btn btn-ghost" aria-label="Toggle dark or light theme" title="Toggle theme" style="padding:0.48rem 0.72rem;">◐</button>
+        <button type="button" class="btn btn-primary" onclick="toggleNewTripDrawer()">+ New Trip</button>
+      </div>
+    </header>
+
+    <main class="content">
+      {% if site_banner %}
+      <div role="status" style="margin-bottom:0.95rem;padding:0.75rem 1rem;border-radius:13px;border:1px solid var(--border-strong);background:var(--surface-subtle);color:var(--text);font-size:0.88rem;font-weight:600;text-align:center;">
+        {{ site_banner }}
+      </div>
+      {% endif %}
+      <section class="kpis" aria-label="Trip portfolio summary">
+        <div class="kpi-card">
+          <div>
+            <div class="kpi-label">Active Trips</div>
+            <div class="kpi-value">{{ cards|length }}</div>
+          </div>
+          <svg class="sparkline" viewBox="0 0 96 44" fill="none" aria-hidden="true">
+            <path d="M4 34 L26 28 L46 31 L68 18 L90 12" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" opacity="0.65" />
+            <circle cx="90" cy="12" r="3" fill="currentColor" />
+          </svg>
+        </div>
+
+        <div class="kpi-card">
+          <div>
+            <div class="kpi-label">Combined Budget</div>
+            <div class="kpi-value">{% if portfolio_currencies|length > 1 %}{{ portfolio_currencies|length }} currencies{% else %}₹{{ "{:,.0f}".format(total_budget) }}{% endif %}</div>
+          </div>
+          <svg class="sparkline" viewBox="0 0 96 44" fill="none" aria-hidden="true">
+            <path d="M4 36 L24 30 L48 22 L70 25 L90 9" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" opacity="0.65" />
+            <circle cx="90" cy="9" r="3" fill="currentColor" />
+          </svg>
+        </div>
+
+        <div class="kpi-card">
+          <div>
+            <div class="kpi-label">Combined Spent</div>
+            <div class="kpi-value">{% if portfolio_currencies|length > 1 %}{% for pc in portfolio_currencies %}{{ pc.spent_display }}{% if not loop.last %} · {% endif %}{% endfor %}{% else %}₹{{ "{:,.2f}".format(total_spent) }}{% endif %}</div>
+          </div>
+          <svg class="sparkline" viewBox="0 0 96 44" fill="none" aria-hidden="true">
+            <path d="M4 35 L28 32 L50 20 L70 22 L90 10" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" opacity="0.65" />
+            <circle cx="90" cy="10" r="3" fill="currentColor" />
+          </svg>
+        </div>
+      </section>
+
+      {% if portfolio_bars %}
+      <section class="portfolio-card" aria-label="Spend vs budget overview">
+        <div class="portfolio-head">
+          <h2 class="portfolio-title">Spend vs Budget Across Trips</h2>
+          {% if top_trip %}
+          <p class="portfolio-sub">Highest spend: <strong>{{ top_trip.title }}</strong> ({{ top_trip.spent_display }})</p>
+          {% endif %}
+        </div>
+        <div class="portfolio-bars">
+          {% for b in portfolio_bars %}
+          <a class="pbar-link" href="/trips/{{ b.trip_id }}/reports" title="Open Spend Reports for {{ b.title }}">
+            <div class="pbar-top">
+              <strong>{{ b.title }}</strong>
+              <span class="pbar-meta">{{ b.spent_display }} / {{ b.budget_display }} ({{ b.used_pct }}%)</span>
+            </div>
+            <div class="pbar-track">
+              <div class="pbar-fill {{ b.status_kind }}" style="width: {{ b.used_pct if b.used_pct <= 100 else 100 }}%;"></div>
+            </div>
+          </a>
+          {% endfor %}
+        </div>
+      </section>
+      {% endif %}
+
+      <div id="new-trip-drawer" class="drawer-wrap">
+        <div class="drawer-inner">
+          <section class="drawer" aria-label="Create new trip">
+            <form method="post" action="/trips" class="drawer-grid">
+              <input id="new-trip-title" type="text" name="title" placeholder="Trip title (e.g., Jaipur)" required />
+              <select name="base_currency" aria-label="Base currency">
+                <option value="INR" selected>INR</option>
+                <option value="USD">USD</option>
+                <option value="EUR">EUR</option>
+                <option value="GBP">GBP</option>
+                <option value="AED">AED</option>
+              </select>
+              <input type="date" name="start_date" required aria-label="Start date" />
+              <input type="date" name="end_date" required aria-label="End date" />
+              <input type="number" name="budget_amount" step="0.01" min="0" placeholder="Budget" required />
+              <button type="submit" class="btn btn-primary">Create Trip</button>
+            </form>
+          </section>
+        </div>
+      </div>
+
+      <div class="section-head">
+        <div class="section-title-group">
+          <h1 class="section-title">My Trips</h1>
+          <span class="active-pill">
+            <span class="dot"></span>
+            {{ cards|length }} Active Itinerar{{ 'y' if cards|length == 1 else 'ies' }}
+          </span>
+          <div class="icon-btns">
+            <button type="button" class="icon-btn" title="New trip" onclick="toggleNewTripDrawer()">+</button>
+            <button type="button" class="icon-btn" title="Sort by spent" onclick="sortTripsBySpent()">⇅</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="toolbar-row">
+        <input
+          id="trip-search"
+          class="search-input"
+          type="search"
+          placeholder="Search trips (e.g., Goa, Mumbai)..."
+          oninput="filterTrips()"
+        />
+        <select id="trip-currency" class="search-input currency-filter" onchange="filterTrips()" aria-label="Filter by currency">
+          <option value="">All currencies</option>
+          <option value="INR">INR</option>
+          <option value="USD">USD</option>
+          <option value="EUR">EUR</option>
+          <option value="GBP">GBP</option>
+          <option value="AED">AED</option>
+        </select>
+      </div>
+
+      {% if cards %}
+      {% set sym_map = {'INR': '₹', 'USD': '$', 'EUR': '€', 'GBP': '£', 'JPY': '¥'} %}
+      <section id="trips-grid" class="trips-grid">
+        {% for c in cards %}
+        {% set sym = sym_map.get(c.trip.base_currency|upper, c.trip.base_currency|upper ~ ' ') %}
+        <article class="trip-card" data-spent="{{ c.spent }}">
+          <div class="trip-top">
+            <div>
+              <h2 class="trip-name">{{ c.trip.title }}</h2>
+              <div class="trip-dates">{{ c.trip.start_date }} – {{ c.trip.end_date }}</div>
+            </div>
+            <span class="currency-badge">{{ c.trip.base_currency }}</span>
+          </div>
+
+          <div>
+            <div class="budget-meta">
+              <span>
+                Spent: <strong>{{ sym }}{{ "{:,.2f}".format(c.spent) }}</strong> / {{ sym }}{{ "{:,.0f}".format(c.budget) }}
+              </span>
+              <span class="budget-pct">({{ c.pct }}%)</span>
+            </div>
+            <div class="progress-track">
+              <div class="progress-fill {% if c.budget > 0 and c.spent > c.budget %}over{% elif c.pct >= 85 %}warn{% endif %}" style="width: {{ c.pct }}%;"></div>
+            </div>
+          </div>
+
+          <div class="trip-foot">
+            <span class="members-inline">
+              <span class="avatar-stack">
+                {% for mp in c.members_preview %}
+                  {% if mp.has_avatar %}
+                  <img class="stack-avatar" src="/account/avatar/{{ mp.user_id }}" alt="{{ mp.name }}" loading="lazy" />
+                  {% else %}
+                  <span class="stack-avatar" aria-hidden="true">{{ mp.initials }}</span>
+                  {% endif %}
+                {% endfor %}
+              </span>
+              <span>{{ c.members }} Member{{ '' if c.members == 1 else 's' }}</span>
+            </span>
+            <span>ID #{{ c.trip.id }}</span>
+          </div>
+
+          <div class="card-actions">
+            <a class="btn btn-primary" href="/trips/{{ c.trip.id }}">Open Ledger</a>
+            <a class="btn btn-ghost" href="/trips/{{ c.trip.id }}/export.csv">Export CSV</a>
+          </div>
+        </article>
+        {% endfor %}
+      </section>
+      {% else %}
+      <section class="empty-glass">
+        <h2 style="margin: 0 0 0.4rem;">No trips yet</h2>
+        <p class="trip-dates" style="margin: 0 0 1.15rem;">Click <strong>+ New Trip</strong> to create your first shared itinerary.</p>
+        <button type="button" class="btn btn-primary" onclick="toggleNewTripDrawer(true)">+ New Trip</button>
+      </section>
+      {% endif %}
+    </main>
+  </div>
+
+  <script>
+    function toggleNewTripDrawer(forceOpen) {
+      const drawer = document.getElementById("new-trip-drawer");
+      const open = typeof forceOpen === "boolean" ? forceOpen : !drawer.classList.contains("open");
+      drawer.classList.toggle("open", open);
+      if (open) {
+        const input = document.getElementById("new-trip-title");
+        if (input) setTimeout(() => input.focus(), 120);
+      }
+    }
+
+    function filterTrips() {
+      const q = (document.getElementById("trip-search")?.value || "").trim().toLowerCase();
+      const cur = (document.getElementById("trip-currency")?.value || "").toUpperCase();
+      document.querySelectorAll("#trips-grid .trip-card").forEach((card) => {
+        const title = (card.querySelector(".trip-name")?.textContent || "").toLowerCase();
+        const badge = (card.querySelector(".currency-badge")?.textContent || "").trim().toUpperCase();
+        const matchText = !q || title.includes(q);
+        const matchCur = !cur || badge === cur;
+        card.style.display = matchText && matchCur ? "" : "none";
+      });
+    }
+
+    let spentDesc = true;
+    function sortTripsBySpent() {
+      const grid = document.getElementById("trips-grid");
+      if (!grid) return;
+      const cards = Array.from(grid.children);
+      cards.sort((a, b) => {
+        const sa = parseFloat(a.dataset.spent || "0");
+        const sb = parseFloat(b.dataset.spent || "0");
+        return spentDesc ? sb - sa : sa - sb;
+      });
+      spentDesc = !spentDesc;
+      cards.forEach((card) => grid.appendChild(card));
+    }
+
+    (function () {
+      const btn = document.getElementById("trips-theme-toggle");
+      if (!btn) return;
+      function syncLabel() {
+        const cur = document.documentElement.getAttribute("data-theme") === "light" ? "light" : "dark";
+        btn.textContent = cur === "light" ? "☾ Dark" : "☀ Light";
+        btn.setAttribute("aria-pressed", cur === "light" ? "true" : "false");
+      }
+      syncLabel();
+      btn.addEventListener("click", async () => {
+        const cur = document.documentElement.getAttribute("data-theme") === "light" ? "light" : "dark";
+        const next = cur === "light" ? "dark" : "light";
+        if (window.applyRoamTheme) window.applyRoamTheme(next);
+        syncLabel();
+        const meta = document.querySelector('meta[name="theme-color"]');
+        if (meta) meta.setAttribute("content", next === "light" ? "#f4f4f5" : "#000000");
+        const body = new URLSearchParams({ theme: next });
+        fetch("/account/theme", {
+          method: "POST",
+          body,
+          headers: { "Accept": "application/json" },
+        }).catch(() => {});
+      });
+    })();
+
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("/sw.js", { scope: "/" }).catch(() => {});
+    }
+  </script>
+</body>
+
+</html>

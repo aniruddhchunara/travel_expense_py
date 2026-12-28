@@ -1,0 +1,7 @@
+{% if expense is not none %}
+{% include "partials/expense_row.html" %}
+{% endif %}
+{% with oob=True %}
+{% include "partials/kpi_strip.html" %}
+{% include "partials/settlements_card.html" %}
+{% endwith %}

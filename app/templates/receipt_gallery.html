@@ -1,0 +1,609 @@
+<!doctype html>
+<html lang="en" data-theme="{{ 'light' if request.cookies.get('rl_theme') == 'light' else 'dark' }}">
+
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{{ title or "Receipts" }} — RoamLedger</title>
+    <link rel="icon" type="image/png" href="/static/favicon.png?v=1" />
+    <link rel="apple-touch-icon" href="/static/apple-touch-icon.png?v=1" />
+    <link rel="manifest" href="/manifest.json" />
+    <meta name="theme-color" content="#000000" />
+    <script src="/static/theme.js?v=1"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@600;700;800&family=Roboto:wght@400;500;700&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="/static/theme.css?v=5" />
+    <style>
+        :root {
+            --font-sans: "Roboto", system-ui, -apple-system, sans-serif;
+            --font-display: "Figtree", "Roboto", system-ui, sans-serif;
+            --bg-0: #000000;
+            --glass: rgba(14, 16, 22, 0.64);
+            --border: rgba(255, 255, 255, 0.11);
+            --border-glow: rgba(45, 212, 191, 0.45);
+            --text: #f8fafc;
+            --muted: #9ca3af;
+            --teal-bright: #2dd4bf;
+            --ease: cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        *, *::before, *::after {
+            box-sizing: border-box;
+        }
+
+        html {
+            background: var(--bg-0);
+        }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            font-family: var(--font-sans);
+            color: var(--text);
+            -webkit-font-smoothing: antialiased;
+            background:
+                radial-gradient(ellipse 70% 45% at 15% -5%, rgba(20, 184, 166, 0.28), transparent 60%),
+                radial-gradient(ellipse 55% 42% at 90% 10%, rgba(99, 102, 241, 0.22), transparent 58%),
+                radial-gradient(ellipse 65% 48% at 50% 105%, rgba(16, 185, 129, 0.2), transparent 65%),
+                linear-gradient(180deg, #030305 0%, #000000 55%, #000000 100%);
+            background-attachment: fixed;
+            padding-bottom: 3rem;
+        }
+
+        h1, h2, .trip-heading, .stat-value {
+            font-family: var(--font-display);
+        }
+
+        .stat-value, .rec-amount {
+            font-variant-numeric: tabular-nums;
+        }
+
+        .topbar {
+            position: sticky;
+            top: 0;
+            z-index: 25;
+            background: rgba(5, 6, 9, 0.82);
+            border-bottom: 1px solid rgba(110, 231, 210, 0.14);
+            backdrop-filter: blur(18px) saturate(145%);
+            -webkit-backdrop-filter: blur(18px) saturate(145%);
+        }
+
+        .topbar-inner {
+            max-width: 980px;
+            margin: 0 auto;
+            padding: 0.78rem 1rem;
+            display: grid;
+            grid-template-columns: auto 1fr auto;
+            align-items: center;
+            gap: 0.65rem;
+        }
+
+        .back-link {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.25rem;
+            color: var(--teal-bright);
+            text-decoration: none;
+            font-size: 0.9rem;
+            font-weight: 600;
+            padding: 0.32rem 0.55rem 0.32rem 0.25rem;
+            border-radius: 9px;
+        }
+
+        .back-link:hover {
+            background: rgba(255, 255, 255, 0.08);
+        }
+
+        .heading-box {
+            text-align: center;
+            min-width: 0;
+        }
+
+        .trip-heading {
+            margin: 0;
+            font-size: 1.08rem;
+            font-weight: 700;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .trip-sub {
+            margin: 0.1rem 0 0;
+            font-size: 0.76rem;
+            color: var(--muted);
+        }
+
+        .top-pill {
+            text-decoration: none;
+            font-size: 0.78rem;
+            font-weight: 600;
+            color: #99f6e4;
+            background: rgba(20, 184, 166, 0.14);
+            border: 1px solid rgba(45, 212, 191, 0.38);
+            border-radius: 999px;
+            padding: 0.36rem 0.72rem;
+            white-space: nowrap;
+        }
+
+        .page {
+            max-width: 980px;
+            margin: 0 auto;
+            padding: 1.15rem 1rem 2rem;
+            display: flex;
+            flex-direction: column;
+            gap: 1.05rem;
+        }
+
+        .stats-row {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 0.7rem;
+        }
+
+        .stat-card {
+            background: var(--glass);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 0.85rem 0.95rem;
+            backdrop-filter: blur(18px);
+            -webkit-backdrop-filter: blur(18px);
+        }
+
+        .stat-label {
+            margin: 0 0 0.22rem;
+            font-size: 0.72rem;
+            font-weight: 600;
+            letter-spacing: 0.04em;
+            text-transform: uppercase;
+            color: var(--muted);
+        }
+
+        .stat-value {
+            margin: 0;
+            font-size: 1.28rem;
+            font-weight: 700;
+        }
+
+        .gallery-grid {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 0.95rem;
+        }
+
+        .rec-card {
+            background: var(--glass);
+            border: 1px solid var(--border);
+            border-radius: 18px;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            backdrop-filter: blur(18px);
+            -webkit-backdrop-filter: blur(18px);
+            transition: transform 0.2s var(--ease), border-color 0.2s var(--ease);
+        }
+
+        .rec-card:hover {
+            transform: translateY(-2px);
+            border-color: var(--border-glow);
+        }
+
+        .rec-media {
+            display: block;
+            aspect-ratio: 4 / 3;
+            background: rgba(4, 6, 10, 0.88);
+            position: relative;
+            overflow: hidden;
+            border: 0;
+            padding: 0;
+            width: 100%;
+            cursor: pointer;
+            text-decoration: none;
+        }
+
+        .rec-media img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+            transition: transform 0.28s var(--ease);
+        }
+
+        .rec-card:hover .rec-media img {
+            transform: scale(1.03);
+        }
+
+        .pdf-preview {
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 0.45rem;
+            color: #99f6e4;
+            background: radial-gradient(circle at 50% 35%, rgba(20, 184, 166, 0.18), rgba(6, 8, 12, 0.95));
+        }
+
+        .pdf-tag {
+            font-size: 0.72rem;
+            font-weight: 700;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            padding: 0.2rem 0.55rem;
+            border-radius: 999px;
+            border: 1px solid rgba(45, 212, 191, 0.45);
+            background: rgba(20, 184, 166, 0.15);
+        }
+
+        .rec-body {
+            padding: 0.85rem 0.95rem 0.95rem;
+            display: flex;
+            flex-direction: column;
+            gap: 0.35rem;
+            flex: 1;
+        }
+
+        .rec-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 0.5rem;
+        }
+
+        .rec-title {
+            margin: 0;
+            font-size: 0.96rem;
+            font-weight: 700;
+            color: var(--text);
+        }
+
+        .rec-amount {
+            font-size: 0.94rem;
+            font-weight: 700;
+            color: var(--teal-bright);
+            white-space: nowrap;
+        }
+
+        .rec-meta {
+            margin: 0;
+            font-size: 0.78rem;
+            color: var(--muted);
+        }
+
+        .rec-foot {
+            margin-top: auto;
+            padding-top: 0.45rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.5rem;
+            border-top: 1px solid rgba(255, 255, 255, 0.08);
+        }
+
+        .rec-filename {
+            font-size: 0.74rem;
+            color: var(--muted);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .rec-open {
+            text-decoration: none;
+            font-size: 0.76rem;
+            font-weight: 700;
+            color: var(--teal-bright);
+            white-space: nowrap;
+        }
+
+        .empty-state {
+            background: var(--glass);
+            border: 1px dashed rgba(110, 231, 210, 0.3);
+            border-radius: 18px;
+            padding: 2.5rem 1.25rem;
+            text-align: center;
+            backdrop-filter: blur(16px);
+        }
+
+        .empty-state h2 {
+            margin: 0 0 0.4rem;
+            font-size: 1.15rem;
+        }
+
+        .empty-state p {
+            margin: 0 0 1.1rem;
+            font-size: 0.9rem;
+            color: var(--muted);
+        }
+
+        .cta-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.4rem;
+            text-decoration: none;
+            font-size: 0.88rem;
+            font-weight: 700;
+            color: #032026;
+            background: linear-gradient(135deg, #2dd4bf, #0f766e);
+            padding: 0.62rem 1.1rem;
+            border-radius: 11px;
+        }
+
+        /* Lightbox */
+        .lightbox {
+            position: fixed;
+            inset: 0;
+            z-index: 60;
+            background: rgba(0, 0, 0, 0.9);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 1.25rem;
+            backdrop-filter: blur(8px);
+        }
+
+        .lightbox[hidden] {
+            display: none;
+        }
+
+        .lightbox img {
+            max-width: 92vw;
+            max-height: 86vh;
+            border-radius: 12px;
+            border: 1px solid var(--border);
+            box-shadow: 0 24px 64px rgba(0, 0, 0, 0.7);
+        }
+
+        .lightbox-close {
+            position: fixed;
+            top: 1rem;
+            right: 1rem;
+            appearance: none;
+            border: 1px solid var(--border);
+            background: rgba(14, 16, 22, 0.85);
+            color: var(--text);
+            font-size: 1.1rem;
+            font-weight: 700;
+            width: 38px;
+            height: 38px;
+            border-radius: 50%;
+            cursor: pointer;
+        }
+
+        @media (max-width: 860px) {
+            .gallery-grid {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+        }
+
+        @media (max-width: 560px) {
+            .gallery-grid {
+                grid-template-columns: 1fr;
+            }
+            .stats-row {
+                gap: 0.45rem;
+            }
+            .stat-card {
+                padding: 0.68rem 0.6rem;
+            }
+            .stat-value {
+                font-size: 1.05rem;
+            }
+        }
+        .earth-logo {
+            width: 22px;
+            height: 22px;
+            border-radius: 50%;
+            flex-shrink: 0;
+            background-color: #0b4f6c;
+            background-image: url("/static/logo.png?v=1");
+            background-repeat: repeat-x;
+            background-position: 0% 50%;
+            background-size: 200% 100%;
+            border: 1px solid rgba(153, 246, 228, 0.5);
+            box-shadow: inset -5px -3px 8px rgba(2, 6, 23, 0.78), 0 0 10px rgba(45, 212, 191, 0.35);
+            animation: earthSpin 14s linear infinite;
+            display: inline-block;
+            vertical-align: middle;
+        }
+        @keyframes earthSpin {
+            from { background-position: 0% 50%; }
+            to { background-position: 200% 50%; }
+        }
+        .trip-heading-row {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.45rem;
+        }
+    </style>
+</head>
+
+<body class="has-bottom-nav">
+    <header class="topbar gallery-topbar">
+        <div class="topbar-inner">
+            <a class="back-link" href="/trips/{{ trip.id }}">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <polyline points="15 18 9 12 15 6"></polyline>
+                </svg>
+                <span>Ledger</span>
+            </a>
+
+            <div class="heading-box">
+                <div class="trip-heading-row">
+                    <span class="earth-logo" aria-hidden="true"></span>
+                    <h1 class="trip-heading">{{ trip.title }} · Receipts</h1>
+                </div>
+                <p class="trip-sub">{{ date_range }}</p>
+            </div>
+
+            <a class="top-export top-pill" href="/trips/{{ trip.id }}/export.csv" aria-label="Export CSV">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                    <polyline points="7 10 12 15 17 10"></polyline>
+                    <line x1="12" y1="15" x2="12" y2="3"></line>
+                </svg>
+                <span class="export-label-desktop">Export </span><span>CSV</span>
+            </a>
+        </div>
+    </header>
+
+    <main class="page">
+        <nav class="trip-subnav" aria-label="Trip sections" style="margin-bottom: 1rem;">
+            <a class="subnav-pill" href="/trips/{{ trip.id }}">Ledger</a>
+            <a class="subnav-pill" href="/trips/{{ trip.id }}/balances">Balances &amp; Settle</a>
+            <a class="subnav-pill" href="/trips/{{ trip.id }}/reports">Reports</a>
+            <a class="subnav-pill active" href="/trips/{{ trip.id }}/receipts" aria-current="page">Receipts</a>
+            <a class="subnav-pill" href="/trips/{{ trip.id }}/summary">Summary / PDF</a>
+        </nav>
+        {% include "partials/site_banner.html" %}
+        <section class="stats-row" aria-label="Receipt counts">
+            <div class="stat-card">
+                <p class="stat-label">Total Receipts</p>
+                <p class="stat-value">{{ items|length }}</p>
+            </div>
+            <div class="stat-card">
+                <p class="stat-label">Photos</p>
+                <p class="stat-value">{{ image_count }}</p>
+            </div>
+            <div class="stat-card">
+                <p class="stat-label">PDF Bills</p>
+                <p class="stat-value">{{ pdf_count }}</p>
+            </div>
+        </section>
+
+        {% if items %}
+        <section class="gallery-grid" aria-label="Trip receipts">
+            {% for item in items %}
+            <article class="rec-card">
+                {% if item.is_image %}
+                <button
+                    type="button"
+                    class="rec-media"
+                    data-lightbox-src="{{ item.url }}"
+                    data-lightbox-alt="{{ item.expense_title }} — {{ item.filename }}"
+                    aria-label="Preview {{ item.filename }}"
+                >
+                    <img src="{{ item.url }}" alt="{{ item.expense_title }} receipt" loading="lazy" />
+                </button>
+                {% else %}
+                <a class="rec-media" href="{{ item.url }}" target="_blank" rel="noopener">
+                    <div class="pdf-preview">
+                        <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                            <polyline points="14 2 14 8 20 8"></polyline>
+                            <line x1="16" y1="13" x2="8" y2="13"></line>
+                            <line x1="16" y1="17" x2="8" y2="17"></line>
+                        </svg>
+                        <span class="pdf-tag">PDF Document</span>
+                    </div>
+                </a>
+                {% endif %}
+
+                <div class="rec-body">
+                    <div class="rec-top">
+                        <h2 class="rec-title">{{ item.expense_title }}</h2>
+                        <span class="rec-amount">{{ item.amount_display }}</span>
+                    </div>
+                    <p class="rec-meta">{{ item.payer_name }} &bull; {{ item.category }}{% if item.uploaded_label %} &bull; {{ item.uploaded_label }}{% endif %}</p>
+                    <div class="rec-foot">
+                        <span class="rec-filename" title="{{ item.filename }}">{{ item.filename }}</span>
+                        <span style="display:inline-flex;align-items:center;gap:0.5rem;">
+                            <a class="rec-open" href="{{ item.url }}" target="_blank" rel="noopener">Open &rarr;</a>
+                            <form method="post" action="/trips/{{ trip.id }}/receipts/{{ item.id }}/delete" style="margin:0;" onsubmit="return confirm('Delete this receipt?');">
+                                <button type="submit" class="btn-danger" style="padding:0.18rem 0.5rem;font-size:0.72rem;border-radius:7px;border:1px solid;cursor:pointer;font-weight:600;">Delete</button>
+                            </form>
+                        </span>
+                    </div>
+                </div>
+            </article>
+            {% endfor %}
+        </section>
+        {% else %}
+        <div class="empty-state">
+            <h2>No receipts uploaded yet</h2>
+            <p>Attach a photo or PDF bill when logging an expense and it will appear here automatically.</p>
+            <a class="cta-btn" href="/trips/{{ trip.id }}#quick-add">+ Add Expense with Receipt</a>
+        </div>
+        {% endif %}
+    </main>
+
+    <nav class="bottom-nav" aria-label="Trip navigation">
+        <a class="nav-tab" href="/trips">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="2" y="7" width="20" height="14" rx="2"></rect>
+                <path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2"></path>
+            </svg>
+            <span>Trips</span>
+        </a>
+        <a class="nav-tab" href="/trips/{{ trip.id }}#quick-add">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="9"></circle>
+                <line x1="12" y1="8" x2="12" y2="16"></line>
+                <line x1="8" y1="12" x2="16" y2="12"></line>
+            </svg>
+            <span>Add</span>
+        </a>
+        <a class="nav-tab active" href="/trips/{{ trip.id }}/receipts" aria-current="page">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16l3-2 3 2 2-2 2 2 3-2 3 2V8z"></path>
+                <line x1="8" y1="10" x2="16" y2="10"></line>
+                <line x1="8" y1="14" x2="13" y2="14"></line>
+            </svg>
+            <span>Receipts</span>
+        </a>
+        <a class="nav-tab" href="/trips/{{ trip.id }}/balances">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polyline points="17 1 21 5 17 9"></polyline>
+                <path d="M3 11V9a4 4 0 0 1 4-4h14"></path>
+                <polyline points="7 23 3 19 7 15"></polyline>
+                <path d="M21 13v2a4 4 0 0 1-4 4H3"></path>
+            </svg>
+            <span>Settlements</span>
+        </a>
+        <a class="nav-tab" href="/trips/{{ trip.id }}/reports">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <line x1="18" y1="20" x2="18" y2="10"></line>
+                <line x1="12" y1="20" x2="12" y2="4"></line>
+                <line x1="6" y1="20" x2="6" y2="14"></line>
+            </svg>
+            <span>Reports</span>
+        </a>
+    </nav>
+
+    <div id="lightbox" class="lightbox" hidden role="dialog" aria-modal="true" aria-label="Receipt preview">
+        <button type="button" id="lightbox-close" class="lightbox-close" aria-label="Close preview">&times;</button>
+        <img id="lightbox-img" src="" alt="" />
+    </div>
+
+    <script>
+        const lightbox = document.getElementById("lightbox");
+        const lbImg = document.getElementById("lightbox-img");
+        const lbClose = document.getElementById("lightbox-close");
+
+        document.querySelectorAll("[data-lightbox-src]").forEach((btn) => {
+            btn.addEventListener("click", () => {
+                lbImg.src = btn.dataset.lightboxSrc;
+                lbImg.alt = btn.dataset.lightboxAlt || "Receipt preview";
+                lightbox.hidden = false;
+            });
+        });
+
+        function closeLightbox() {
+            lightbox.hidden = true;
+            lbImg.src = "";
+        }
+
+        lbClose.addEventListener("click", closeLightbox);
+        lightbox.addEventListener("click", (e) => {
+            if (e.target === lightbox) closeLightbox();
+        });
+        document.addEventListener("keydown", (e) => {
+            if (e.key === "Escape" && !lightbox.hidden) closeLightbox();
+        });
+    </script>
+</body>
+
+</html>

@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="en" data-theme="{{ 'light' if request.cookies.get('rl_theme') == 'light' else 'dark' }}">
+
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{{ title or "Trip Invite" }} — RoamLedger</title>
+    <link rel="icon" type="image/png" href="/static/favicon.png?v=1" />
+    <link rel="apple-touch-icon" href="/static/apple-touch-icon.png?v=1" />
+    <link rel="manifest" href="/manifest.json" />
+    <meta name="theme-color" content="#000000" />
+    <script src="/static/theme.js?v=1"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@600;700;800&family=Roboto:wght@400;500;700&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="/static/theme.css?v=5" />
+    <style>
+        *, *::before, *::after { box-sizing: border-box; }
+        html, body { height: 100%; margin: 0; background: #000000; }
+        body {
+            min-height: 100vh;
+            font-family: "Roboto", system-ui, -apple-system, sans-serif;
+            color: #f8fafc;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 1.5rem 1rem;
+            background:
+                radial-gradient(ellipse 70% 45% at 15% -5%, rgba(20, 184, 166, 0.3), transparent 60%),
+                radial-gradient(ellipse 55% 42% at 90% 10%, rgba(99, 102, 241, 0.24), transparent 58%),
+                radial-gradient(ellipse 65% 48% at 50% 105%, rgba(16, 185, 129, 0.22), transparent 65%),
+                #000000;
+        }
+        .card {
+            width: 100%;
+            max-width: 440px;
+            background: rgba(14, 16, 22, 0.72);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            border-radius: 22px;
+            padding: 2rem 1.65rem;
+            text-align: center;
+            backdrop-filter: blur(20px) saturate(145%);
+            -webkit-backdrop-filter: blur(20px) saturate(145%);
+            box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+        }
+        .brand {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.45rem;
+            font-family: "Figtree", "Roboto", sans-serif;
+            font-weight: 800;
+            font-size: 1.05rem;
+            color: #2dd4bf;
+            text-decoration: none;
+            margin-bottom: 1.25rem;
+        }
+        h1 {
+            font-family: "Figtree", "Roboto", sans-serif;
+            margin: 0 0 0.45rem;
+            font-size: 1.5rem;
+            font-weight: 800;
+            letter-spacing: -0.02em;
+        }
+        .meta {
+            margin: 0 0 1.25rem;
+            font-size: 0.9rem;
+            color: #9ca3af;
+        }
+        .pills {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 0.45rem;
+            margin-bottom: 1.5rem;
+        }
+        .pill {
+            font-size: 0.78rem;
+            font-weight: 600;
+            color: #99f6e4;
+            background: rgba(20, 184, 166, 0.15);
+            border: 1px solid rgba(45, 212, 191, 0.36);
+            border-radius: 999px;
+            padding: 0.28rem 0.7rem;
+        }
+        .error-box {
+            padding: 0.85rem 1rem;
+            border-radius: 12px;
+            color: #fecdd3;
+            background: rgba(244, 63, 94, 0.16);
+            border: 1px solid rgba(251, 113, 133, 0.45);
+            font-size: 0.9rem;
+            margin-bottom: 1.25rem;
+        }
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 100%;
+            text-decoration: none;
+            border: 0;
+            border-radius: 12px;
+            padding: 0.78rem 1.2rem;
+            font: inherit;
+            font-size: 0.95rem;
+            font-weight: 700;
+            cursor: pointer;
+            color: #032026;
+            background: linear-gradient(135deg, #2dd4bf, #0f766e);
+            box-shadow: 0 8px 24px rgba(20, 184, 166, 0.32);
+        }
+        .btn-ghost {
+            margin-top: 0.65rem;
+            color: #f8fafc;
+            background: rgba(255, 255, 255, 0.06);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            box-shadow: none;
+        }
+        .earth-logo {
+            width: 26px;
+            height: 26px;
+            border-radius: 50%;
+            flex-shrink: 0;
+            background-color: #0b4f6c;
+            background-image: url("/static/logo.png?v=1");
+            background-repeat: repeat-x;
+            background-position: 0% 50%;
+            background-size: 200% 100%;
+            border: 1px solid rgba(153, 246, 228, 0.5);
+            box-shadow: inset -6px -4px 10px rgba(2, 6, 23, 0.78), 0 0 12px rgba(45, 212, 191, 0.35);
+            animation: earthSpin 14s linear infinite;
+        }
+        @keyframes earthSpin {
+            from { background-position: 0% 50%; }
+            to { background-position: 200% 50%; }
+        }
+    </style>
+</head>
+
+<body>
+    <main class="card">
+        <a class="brand" href="/">
+            <span class="earth-logo" aria-hidden="true"></span>
+            <span>RoamLedger</span>
+        </a>
+
+        {% if error %}
+        <h1>Invite Unavailable</h1>
+        <div class="error-box" role="alert">{{ error }}</div>
+        <a class="btn btn-ghost" href="/trips">Go to My Trips</a>
+        {% else %}
+        <h1>You're invited to {{ trip.title }}</h1>
+        <p class="meta">{{ date_range }}</p>
+        <div class="pills">
+            <span class="pill">Base: {{ trip.base_currency|upper }}</span>
+            <span class="pill">{{ member_count }} member{{ '' if member_count == 1 else 's' }}</span>
+            <span class="pill">Role: {{ role_label }}</span>
+        </div>
+
+        {% if not current_user %}
+        <p class="meta">Sign in or create an account to join this shared ledger.</p>
+        <a class="btn" href="/auth/login?next=/trips/join/{{ token }}">Sign In / Create Account</a>
+        {% elif already_member %}
+        <p class="meta">You're already a member of this trip.</p>
+        <a class="btn" href="/trips/{{ trip.id }}">Open Trip Ledger</a>
+        {% else %}
+        <form method="post" action="/trips/join/{{ token }}">
+            <button type="submit" class="btn">Join Trip as {{ role_label }}</button>
+        </form>
+        <a class="btn btn-ghost" href="/trips">Not now</a>
+        {% endif %}
+        {% endif %}
+    </main>
+</body>
+
+</html>

@@ -1,0 +1,14 @@
+.env
+.env.*
+!.env.example
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+travel_ledger.db
+*.db
+*.db-*
+*.sqlite3
+data/
+uploads/
+app/static/receipts/

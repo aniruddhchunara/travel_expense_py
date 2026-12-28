@@ -1,0 +1,376 @@
+<!doctype html>
+<html lang="en" data-theme="{{ 'light' if request.cookies.get('rl_theme') == 'light' else 'dark' }}">
+
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>RoamLedger — Split Trips, Roam Free</title>
+    <link rel="icon" type="image/png" href="/static/favicon.png?v=1" />
+    <link rel="apple-touch-icon" href="/static/apple-touch-icon.png?v=1" />
+    <link rel="manifest" href="/manifest.json" />
+    <meta name="theme-color" content="#000000" />
+    <script src="/static/theme.js?v=1"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@600;700;800&family=Roboto:wght@400;500;700&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="/static/theme.css?v=5" />
+    <style>
+        :root {
+            --font-sans: "Roboto", system-ui, -apple-system, sans-serif;
+            --font-display: "Figtree", "Roboto", system-ui, sans-serif;
+            --ease: cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        *, *::before, *::after {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            min-height: 100vh;
+            min-height: 100dvh;
+            font-family: var(--font-sans);
+            -webkit-font-smoothing: antialiased;
+            background: var(--bg-0);
+            color: var(--text);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: flex-end;
+            padding: 5.5rem 1.25rem 2.75rem;
+            overflow-x: hidden;
+            text-align: center;
+        }
+
+        /* Ambient blurred backdrop for portrait wonders on widescreen viewports */
+        .bg-wonder-blur {
+            display: none;
+            position: fixed;
+            inset: -4%;
+            width: 108%;
+            height: 108%;
+            object-fit: cover;
+            object-position: center;
+            filter: blur(28px) saturate(0.25) brightness(0.45);
+            z-index: 0;
+            pointer-events: none;
+            user-select: none;
+        }
+
+        html[data-theme="light"] .bg-wonder-blur {
+            filter: blur(28px) saturate(0.2) brightness(1.08);
+            opacity: 0.55;
+        }
+
+        /* Responsive full-viewport background layer */
+        .bg-wonder {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            object-position: center 40%;
+            z-index: 1;
+            pointer-events: none;
+            user-select: none;
+            filter: grayscale(18%) contrast(1.04);
+        }
+
+        /* Pure Black & White editorial overlay */
+        .bg-overlay {
+            position: fixed;
+            inset: 0;
+            z-index: 2;
+            pointer-events: none;
+            background:
+                linear-gradient(
+                    180deg,
+                    rgba(0, 0, 0, 0.42) 0%,
+                    rgba(0, 0, 0, 0.14) 38%,
+                    rgba(0, 0, 0, 0.72) 76%,
+                    rgba(0, 0, 0, 0.94) 100%
+                );
+        }
+
+        html[data-theme="light"] .bg-overlay {
+            background:
+                linear-gradient(
+                    180deg,
+                    rgba(255, 255, 255, 0.58) 0%,
+                    rgba(255, 255, 255, 0.14) 40%,
+                    rgba(255, 255, 255, 0.76) 76%,
+                    rgba(255, 255, 255, 0.95) 100%
+                );
+        }
+
+        /* Subtle monochrome starfield (Dark mode only) */
+        .stars {
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            z-index: 3;
+            background-image:
+                radial-gradient(2px 2px at 14% 22%, rgba(255, 255, 255, 0.65), transparent),
+                radial-gradient(1.5px 1.5px at 78% 18%, rgba(255, 255, 255, 0.5), transparent),
+                radial-gradient(2px 2px at 86% 68%, rgba(255, 255, 255, 0.45), transparent),
+                radial-gradient(1.5px 1.5px at 20% 74%, rgba(255, 255, 255, 0.45), transparent),
+                radial-gradient(1px 1px at 50% 12%, rgba(255, 255, 255, 0.7), transparent);
+            animation: twinkle 4.5s ease-in-out infinite alternate;
+        }
+
+        html[data-theme="light"] .stars {
+            display: none;
+        }
+
+        /* Top Monochrome Glass Brand Header */
+        .brand {
+            position: fixed;
+            top: 1.15rem;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 10;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.68rem;
+            padding: 0.5rem 1.15rem 0.5rem 0.62rem;
+            border-radius: 999px;
+            background: rgba(10, 10, 12, 0.72);
+            border: 1px solid rgba(255, 255, 255, 0.22);
+            box-shadow: 0 12px 30px rgba(0, 0, 0, 0.4);
+            backdrop-filter: blur(18px) saturate(120%);
+            -webkit-backdrop-filter: blur(18px) saturate(120%);
+            text-decoration: none;
+            white-space: nowrap;
+        }
+
+        html[data-theme="light"] .brand {
+            background: rgba(255, 255, 255, 0.86);
+            border-color: rgba(9, 9, 11, 0.16);
+            box-shadow: 0 12px 30px rgba(9, 9, 11, 0.12);
+        }
+
+        .earth-logo {
+            width: 34px;
+            height: 34px;
+            border-radius: 50%;
+            flex-shrink: 0;
+            background-color: #0b4f6c;
+            background-image: url("/static/logo.png?v=1");
+            background-repeat: repeat-x;
+            background-position: 0% 50%;
+            background-size: 200% 100%;
+            border: 1px solid rgba(153, 246, 228, 0.55);
+            box-shadow:
+                inset -7px -5px 11px rgba(2, 6, 23, 0.8),
+                inset 4px 3px 7px rgba(153, 246, 228, 0.35),
+                0 0 16px rgba(45, 212, 191, 0.42);
+            animation: rotateEarth 16s linear infinite;
+        }
+
+        .brand-text {
+            font-family: var(--font-display);
+            font-size: clamp(1.35rem, 3.6vw, 1.75rem);
+            font-weight: 800;
+            letter-spacing: -0.02em;
+            line-height: 1;
+            color: var(--text);
+        }
+
+        /* Center Content Stack (anchored lower so the wonder stays unobstructed) */
+        .hero {
+            position: relative;
+            z-index: 4;
+            width: 100%;
+            max-width: 580px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 1.05rem;
+        }
+
+        /* Monochrome Glass Quote Card */
+        .quote-card {
+            width: 100%;
+            max-width: 540px;
+            padding: 1.05rem 1.35rem;
+            border-radius: 18px;
+            background: rgba(10, 10, 12, 0.68);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            box-shadow: 0 14px 36px rgba(0, 0, 0, 0.42);
+            backdrop-filter: blur(16px) saturate(120%);
+            -webkit-backdrop-filter: blur(16px) saturate(120%);
+            animation: fadeUp 0.65s var(--ease) both;
+        }
+
+        html[data-theme="light"] .quote-card {
+            background: rgba(255, 255, 255, 0.86);
+            border-color: rgba(9, 9, 11, 0.14);
+            box-shadow: 0 14px 36px rgba(9, 9, 11, 0.1);
+        }
+
+        .quote-text {
+            font-size: clamp(0.95rem, 2.2vw, 1.08rem);
+            line-height: 1.5;
+            color: var(--text);
+            font-weight: 400;
+        }
+
+        .quote-author {
+            margin-top: 0.45rem;
+            font-family: var(--font-display);
+            font-size: 0.84rem;
+            color: var(--muted);
+            font-weight: 700;
+            letter-spacing: 0.02em;
+        }
+
+        /* CTA Buttons — Stark Black & White */
+        .actions {
+            display: flex;
+            gap: 0.85rem;
+            flex-wrap: wrap;
+            justify-content: center;
+            width: 100%;
+            animation: fadeUp 0.75s var(--ease) 0.08s both;
+        }
+
+        .btn {
+            position: relative;
+            overflow: hidden;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-family: var(--font-display);
+            padding: 0.84rem 1.6rem;
+            border-radius: 12px;
+            font-weight: 700;
+            font-size: 0.96rem;
+            text-decoration: none;
+            transition: transform 0.18s var(--ease), opacity 0.18s var(--ease), background-color 0.18s var(--ease);
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+        }
+
+        .btn:active {
+            transform: scale(0.98);
+        }
+
+        /* Wonder Location Glass Badge */
+        .wonder-badge {
+            position: fixed;
+            top: 1.35rem;
+            right: 1.25rem;
+            z-index: 9;
+            padding: 0.42rem 0.86rem;
+            border-radius: 999px;
+            font-size: 0.79rem;
+            font-weight: 600;
+            color: var(--text);
+            background: rgba(10, 10, 12, 0.72);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            backdrop-filter: blur(14px) saturate(120%);
+            -webkit-backdrop-filter: blur(14px) saturate(120%);
+            box-shadow: 0 8px 22px rgba(0, 0, 0, 0.34);
+            white-space: nowrap;
+        }
+
+        html[data-theme="light"] .wonder-badge {
+            background: rgba(255, 255, 255, 0.86);
+            border-color: rgba(9, 9, 11, 0.15);
+            box-shadow: 0 8px 22px rgba(9, 9, 11, 0.1);
+        }
+
+        @keyframes rotateEarth {
+            from { background-position: 0% 50%; }
+            to   { background-position: 200% 50%; }
+        }
+
+        @keyframes twinkle {
+            from { opacity: 0.35; }
+            to   { opacity: 0.9; }
+        }
+
+        @keyframes fadeUp {
+            from { opacity: 0; transform: translateY(14px); }
+            to   { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Widescreen framing for portrait wonders (Petra & Christ the Redeemer) */
+        @media (min-aspect-ratio: 11/10) {
+            .bg-wonder-blur.is-portrait {
+                display: block;
+            }
+
+            .bg-wonder.is-portrait {
+                object-fit: contain;
+                object-position: center center !important;
+            }
+        }
+
+        @media (max-width: 640px) {
+            body {
+                padding: 7.25rem 1rem 2rem;
+            }
+
+            .actions {
+                flex-direction: column;
+                align-items: stretch;
+            }
+
+            .wonder-badge {
+                top: 4.85rem;
+                left: 50%;
+                right: auto;
+                transform: translateX(-50%);
+                font-size: 0.75rem;
+            }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after {
+                animation: none !important;
+                transition-duration: 0.01ms !important;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    {% if wonder.is_portrait %}
+    <img class="bg-wonder-blur is-portrait" src="{{ wonder.image_url }}" alt="" aria-hidden="true" decoding="sync" />
+    {% endif %}
+    <img
+        class="bg-wonder{% if wonder.is_portrait %} is-portrait{% endif %}"
+        src="{{ wonder.image_url }}"
+        alt="{{ wonder.name }}"
+        style="object-position: {{ wonder.object_position or 'center 40%' }};"
+        fetchpriority="high"
+        decoding="sync"
+    />
+    <div class="bg-overlay" aria-hidden="true"></div>
+    <div class="stars" aria-hidden="true"></div>
+
+    <a class="brand" href="/">
+        <span class="earth-logo" aria-hidden="true"></span>
+        <span class="brand-text">RoamLedger</span>
+    </a>
+
+    <main class="hero">
+        <section class="quote-card" aria-label="Travel quote">
+            <p class="quote-text" id="quote-text">“{{ quote.text }}”</p>
+            <div class="quote-author" id="quote-author">— {{ quote.author }}</div>
+        </section>
+
+        <div class="actions">
+            <a href="/auth/login" class="btn btn-primary">Start Tracking Trips</a>
+            <a href="/trips" class="btn btn-secondary">Open My Trips</a>
+        </div>
+    </main>
+
+    <div class="wonder-badge">📍 {{ wonder.name }}</div>
+</body>
+
+</html>

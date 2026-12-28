@@ -1,0 +1,1161 @@
+<!doctype html>
+<html lang="en" data-theme="{{ 'light' if request.cookies.get('rl_theme') == 'light' else 'dark' }}">
+
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{{ title or "Super Admin Control Plane" }} — RoamLedger</title>
+    <link rel="icon" type="image/png" href="/static/favicon.png?v=1" />
+    <link rel="apple-touch-icon" href="/static/apple-touch-icon.png?v=1" />
+    <script src="/static/theme.js?v=1"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@600;700;800&family=Roboto:wght@400;500;700&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="/static/theme.css?v=5" />
+    <style>
+        *, *::before, *::after { box-sizing: border-box; }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            font-family: "Roboto", system-ui, -apple-system, sans-serif;
+            -webkit-font-smoothing: antialiased;
+            padding-bottom: 3rem;
+        }
+
+        h1, h2, .brand-text, .kpi-value, .num {
+            font-family: "Figtree", "Roboto", system-ui, sans-serif;
+        }
+
+        .kpi-value, .num, td.num, th.num, .volume-list {
+            font-variant-numeric: tabular-nums;
+        }
+
+        .topbar {
+            position: sticky;
+            top: 0;
+            z-index: 25;
+            border-bottom: 1px solid var(--border);
+            backdrop-filter: blur(18px) saturate(140%);
+            -webkit-backdrop-filter: blur(18px) saturate(140%);
+        }
+
+        .topbar-inner {
+            max-width: 1220px;
+            margin: 0 auto;
+            padding: 0.85rem 1.1rem;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.75rem;
+        }
+
+        .brand {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.6rem;
+            text-decoration: none;
+            font-weight: 800;
+            font-size: 1.08rem;
+        }
+
+        .earth-logo {
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            flex-shrink: 0;
+            background-color: #0b4f6c;
+            background-image: url("/static/logo.png?v=1");
+            background-repeat: repeat-x;
+            background-position: 0% 50%;
+            background-size: 200% 100%;
+            border: 1px solid rgba(153, 246, 228, 0.55);
+            box-shadow: inset -6px -4px 10px rgba(2, 6, 23, 0.8), 0 0 14px rgba(45, 212, 191, 0.35);
+            animation: earthSpin 16s linear infinite;
+        }
+
+        @keyframes earthSpin {
+            from { background-position: 0% 50%; }
+            to { background-position: 200% 50%; }
+        }
+
+        .role-chip {
+            font-size: 0.7rem;
+            font-weight: 700;
+            letter-spacing: 0.06em;
+            text-transform: uppercase;
+            color: var(--accent-fg);
+            background: var(--accent);
+            padding: 0.2rem 0.55rem;
+            border-radius: 999px;
+        }
+
+        .top-actions {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+        }
+
+        .admin-email {
+            font-size: 0.82rem;
+            color: var(--muted);
+            margin-right: 0.25rem;
+        }
+
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.35rem;
+            padding: 0.48rem 0.9rem;
+            border-radius: 10px;
+            font: inherit;
+            font-size: 0.84rem;
+            font-weight: 600;
+            text-decoration: none;
+            cursor: pointer;
+            border: 1px solid var(--border);
+            background: var(--surface-subtle);
+            color: var(--text);
+            transition: background-color 0.15s ease, border-color 0.15s ease;
+        }
+
+        .btn:hover {
+            background: var(--surface-hover);
+            border-color: var(--border-strong);
+        }
+
+        .btn-primary {
+            background: var(--accent);
+            color: var(--accent-fg);
+            border-color: var(--accent);
+            font-weight: 700;
+        }
+
+        .btn-danger {
+            background: rgba(225, 29, 72, 0.12);
+            color: var(--danger);
+            border-color: rgba(225, 29, 72, 0.35);
+            padding: 0.28rem 0.62rem;
+            font-size: 0.76rem;
+        }
+
+        .btn-ok {
+            background: rgba(16, 185, 129, 0.14);
+            color: #10b981;
+            border-color: rgba(16, 185, 129, 0.38);
+            padding: 0.28rem 0.62rem;
+            font-size: 0.76rem;
+        }
+
+        html[data-theme="light"] .btn-ok {
+            color: #047857;
+        }
+
+        .wrap {
+            max-width: 1220px;
+            margin: 0 auto;
+            padding: 1.35rem 1.1rem 2rem;
+            display: flex;
+            flex-direction: column;
+            gap: 1.25rem;
+        }
+
+        .page-head {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: flex-end;
+            justify-content: space-between;
+            gap: 0.75rem;
+        }
+
+        .page-head h1 {
+            margin: 0;
+            font-size: clamp(1.35rem, 2.8vw, 1.85rem);
+            font-weight: 800;
+            letter-spacing: -0.02em;
+            color: var(--text);
+        }
+
+        .page-sub {
+            margin: 0.25rem 0 0;
+            font-size: 0.88rem;
+            color: var(--muted);
+        }
+
+        .kpi-grid {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 0.85rem;
+        }
+
+        .volume-list {
+            display: flex;
+            flex-direction: column;
+            gap: 0.18rem;
+            font-family: "Figtree", "Roboto", sans-serif;
+            font-size: 1.05rem;
+            font-weight: 800;
+            color: var(--text);
+        }
+
+        .kpi-card {
+            background: var(--glass);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 1rem 1.05rem;
+            backdrop-filter: blur(18px);
+            -webkit-backdrop-filter: blur(18px);
+            box-shadow: var(--card-shadow);
+        }
+
+        .kpi-label {
+            margin: 0 0 0.28rem;
+            font-size: 0.72rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            color: var(--muted);
+        }
+
+        .kpi-value {
+            margin: 0;
+            font-size: 1.48rem;
+            font-weight: 800;
+            color: var(--text);
+        }
+
+        .kpi-sub {
+            margin: 0.22rem 0 0;
+            font-size: 0.76rem;
+            color: var(--muted);
+        }
+
+        .panel {
+            background: var(--glass);
+            border: 1px solid var(--border);
+            border-radius: 18px;
+            padding: 1.15rem 1.2rem;
+            backdrop-filter: blur(18px);
+            -webkit-backdrop-filter: blur(18px);
+            box-shadow: var(--card-shadow);
+        }
+
+        .panel-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.75rem;
+            margin-bottom: 0.85rem;
+        }
+
+        .panel-head h2 {
+            margin: 0;
+            font-size: 1.05rem;
+            font-weight: 700;
+            color: var(--text);
+        }
+
+        .count-badge {
+            font-size: 0.74rem;
+            font-weight: 700;
+            color: var(--text);
+            background: var(--surface-subtle);
+            border: 1px solid var(--border);
+            border-radius: 999px;
+            padding: 0.18rem 0.6rem;
+        }
+
+        .table-scroll {
+            overflow-x: auto;
+            -webkit-overflow-scrolling: touch;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.86rem;
+            min-width: 620px;
+        }
+
+        th, td {
+            text-align: left;
+            padding: 0.62rem 0.68rem;
+            border-bottom: 1px solid var(--border);
+            vertical-align: middle;
+        }
+
+        th {
+            font-size: 0.72rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: var(--muted);
+            white-space: nowrap;
+        }
+
+        tbody tr:hover {
+            background: var(--surface-subtle);
+        }
+
+        .num { text-align: right; }
+
+        .pill {
+            display: inline-flex;
+            align-items: center;
+            padding: 0.18rem 0.56rem;
+            border-radius: 999px;
+            font-size: 0.72rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+        }
+
+        .pill-active {
+            color: #10b981;
+            background: rgba(16, 185, 129, 0.14);
+            border: 1px solid rgba(16, 185, 129, 0.35);
+        }
+
+        html[data-theme="light"] .pill-active {
+            color: #047857;
+        }
+
+        .pill-disabled {
+            color: var(--danger);
+            background: rgba(225, 29, 72, 0.12);
+            border: 1px solid rgba(225, 29, 72, 0.35);
+        }
+
+        .pill-admin {
+            color: var(--accent-fg);
+            background: var(--accent);
+            border: 1px solid var(--accent);
+        }
+
+        .pill-user {
+            color: var(--muted);
+            background: var(--surface-subtle);
+            border: 1px solid var(--border);
+        }
+
+        .audit-action {
+            font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+            font-size: 0.8rem;
+            color: var(--text);
+            font-weight: 600;
+        }
+
+        .empty-row {
+            text-align: center;
+            color: var(--muted);
+            padding: 1.2rem;
+        }
+
+        .range-pills {
+            display: inline-flex;
+            gap: 0.25rem;
+            padding: 0.24rem;
+            border-radius: 12px;
+            border: 1px solid var(--border);
+            background: var(--surface-subtle);
+        }
+        .range-pill {
+            padding: 0.36rem 0.72rem;
+            border-radius: 9px;
+            font-size: 0.78rem;
+            font-weight: 700;
+            text-decoration: none;
+            color: var(--muted);
+            white-space: nowrap;
+        }
+        .range-pill:hover {
+            color: var(--text);
+            background: var(--surface-hover);
+        }
+        .range-pill.active {
+            background: var(--accent);
+            color: var(--accent-fg);
+        }
+        .search-bar {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+            align-items: center;
+        }
+
+        .search-input {
+            flex: 1;
+            min-width: 220px;
+            font: inherit;
+            font-size: 0.88rem;
+            color: var(--text);
+            background: var(--glass-input);
+            border: 1px solid var(--border-strong);
+            border-radius: 10px;
+            padding: 0.5rem 0.8rem;
+        }
+
+        .search-input:focus {
+            outline: none;
+            border-color: var(--accent);
+            box-shadow: 0 0 0 3px var(--focus-ring);
+        }
+
+        .pager {
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            gap: 0.5rem;
+            margin-top: 0.8rem;
+            font-size: 0.8rem;
+            color: var(--muted);
+        }
+
+        /* Analytics Charts Grid */
+        .charts-2 {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 1rem;
+        }
+        .chart-svg {
+            width: 100%;
+            height: auto;
+            display: block;
+            overflow: visible;
+        }
+        .cg-grid { stroke: var(--border); stroke-width: 1; }
+        .cg-axis { fill: var(--muted); font-size: 10px; font-family: "Roboto", sans-serif; }
+        .cg-area { fill: var(--text); opacity: 0.09; }
+        .cg-line { fill: none; stroke: var(--text); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+        .cg-dot { fill: var(--bg-1); stroke: var(--text); stroke-width: 2; }
+        .bar-chart {
+            display: flex;
+            align-items: flex-end;
+            gap: 0.5rem;
+            min-height: 152px;
+            padding-top: 0.4rem;
+            overflow-x: auto;
+        }
+        .bar-col {
+            flex: 1;
+            min-width: 34px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 0.28rem;
+        }
+        .bar-val { font-size: 0.7rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+        .bar-track {
+            width: 100%;
+            max-width: 34px;
+            height: 102px;
+            border-radius: 8px;
+            background: var(--surface-hover);
+            display: flex;
+            align-items: flex-end;
+            overflow: hidden;
+        }
+        .bar-fill {
+            width: 100%;
+            border-radius: 8px 8px 3px 3px;
+            background: var(--text);
+        }
+        .bar-lbl { font-size: 0.68rem; color: var(--muted); white-space: nowrap; }
+        .donut-wrap {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: center;
+            gap: 1.25rem;
+        }
+        .donut-box { position: relative; width: 158px; height: 158px; flex-shrink: 0; }
+        .donut-svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+        .donut-center {
+            position: absolute;
+            inset: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            pointer-events: none;
+        }
+        .donut-big {
+            margin: 0;
+            font-family: "Figtree", "Roboto", sans-serif;
+            font-size: 1.3rem;
+            font-weight: 800;
+            color: var(--text);
+            font-variant-numeric: tabular-nums;
+        }
+        .donut-small { margin: 0.1rem 0 0; font-size: 0.7rem; color: var(--muted); }
+        .legend-list { flex: 1; min-width: 165px; display: flex; flex-direction: column; gap: 0.4rem; }
+        .legend-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.6rem;
+            font-size: 0.82rem;
+            padding: 0.34rem 0.55rem;
+            border-radius: 8px;
+            background: var(--surface-subtle);
+        }
+        .legend-left { display: inline-flex; align-items: center; gap: 0.45rem; font-weight: 600; color: var(--text); }
+        .legend-dot { width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0; }
+        .legend-meta { color: var(--muted); font-variant-numeric: tabular-nums; font-size: 0.78rem; }
+        .split-stack { display: flex; flex-direction: column; gap: 0.95rem; }
+        .split-head { display: flex; justify-content: space-between; font-size: 0.82rem; margin-bottom: 0.3rem; color: var(--text); }
+        .split-track { height: 10px; border-radius: 999px; background: var(--surface-hover); overflow: hidden; display: flex; }
+        .split-fill-main { height: 100%; background: var(--text); }
+        .split-fill-ok { height: 100%; background: #10b981; }
+        .split-fill-danger { height: 100%; background: #e11d48; }
+        .split-sub { margin: 0.25rem 0 0; font-size: 0.74rem; color: var(--muted); }
+
+        /* System Health & Integrations Grid */
+        .health-grid {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 0.7rem;
+        }
+        .health-item {
+            display: flex;
+            flex-direction: column;
+            gap: 0.3rem;
+            padding: 0.75rem 0.85rem;
+            border-radius: 13px;
+            border: 1px solid var(--border);
+            background: var(--surface-subtle);
+        }
+        .health-top {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.45rem;
+        }
+        .health-name {
+            font-size: 0.74rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: var(--muted);
+        }
+        .health-badge {
+            font-size: 0.68rem;
+            font-weight: 700;
+            padding: 0.14rem 0.5rem;
+            border-radius: 999px;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+        }
+        .hb-ok {
+            color: #10b981;
+            background: rgba(16, 185, 129, 0.14);
+            border: 1px solid rgba(16, 185, 129, 0.35);
+        }
+        html[data-theme="light"] .hb-ok { color: #047857; }
+        .hb-warn {
+            color: #f59e0b;
+            background: rgba(245, 158, 11, 0.14);
+            border: 1px solid rgba(245, 158, 11, 0.35);
+        }
+        html[data-theme="light"] .hb-warn { color: #b45309; }
+        .hb-off {
+            color: var(--muted);
+            background: var(--surface-hover);
+            border: 1px solid var(--border);
+        }
+        .health-val {
+            font-family: "Figtree", "Roboto", sans-serif;
+            font-size: 0.96rem;
+            font-weight: 700;
+            color: var(--text);
+            font-variant-numeric: tabular-nums;
+        }
+        .health-sub {
+            font-size: 0.74rem;
+            color: var(--muted);
+            font-variant-numeric: tabular-nums;
+        }
+        @media (max-width: 960px) {
+            .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+            .charts-2 { grid-template-columns: 1fr; }
+            .health-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        }
+        @media (max-width: 580px) {
+            .health-grid { grid-template-columns: 1fr; }
+        }
+
+        @media (max-width: 580px) {
+            .kpi-grid { grid-template-columns: 1fr; }
+            .admin-email { display: none; }
+        }
+    </style>
+</head>
+
+<body>
+    <header class="topbar">
+        <div class="topbar-inner">
+            <a class="brand" href="/admin">
+                <span class="earth-logo" aria-hidden="true"></span>
+                <span class="brand-text">RoamLedger</span>
+                <span class="role-chip">Super Admin</span>
+            </a>
+
+            <div class="top-actions">
+                <span class="admin-email">{{ current_admin.email }}</span>
+                <button type="button" id="admin-theme-toggle" class="btn" aria-label="Toggle dark or light theme">Light</button>
+                <form method="post" action="/auth/logout" style="margin:0;">
+                    <button type="submit" class="btn">Logout</button>
+                </form>
+            </div>
+        </div>
+    </header>
+
+    <main class="wrap">
+        <div class="page-head">
+            <div>
+                <h1>Control Plane</h1>
+                <p class="page-sub">Private platform analytics, account status control, and admin audit trail.</p>
+            </div>
+            <div style="display:flex;flex-wrap:wrap;gap:0.6rem;align-items:center;">
+                <nav class="range-pills" aria-label="Date range filter">
+                    {% for rkey, rlabel in [('7d','7D'), ('30d','30D'), ('90d','90D'), ('all','All')] %}
+                    <a
+                        class="range-pill {{ 'active' if range_key == rkey else '' }}"
+                        href="/admin?range={{ rkey }}{% if search %}&q={{ search|urlencode }}{% endif %}"
+                        {% if range_key == rkey %}aria-current="true"{% endif %}
+                    >{{ rlabel }}</a>
+                    {% endfor %}
+                </nav>
+                <form class="search-bar" method="get" action="/admin" role="search">
+                    <input type="hidden" name="range" value="{{ range_key }}" />
+                    <input
+                        class="search-input"
+                        type="search"
+                        name="q"
+                        value="{{ search }}"
+                        placeholder="Search users by name or email..."
+                        aria-label="Search users"
+                    />
+                    <button type="submit" class="btn btn-primary">Search</button>
+                    {% if search %}
+                    <a class="btn" href="/admin?range={{ range_key }}">Clear</a>
+                    {% endif %}
+                </form>
+            </div>
+        </div>
+
+        {% set notice_msg = request.query_params.get('notice') %}
+        {% set reset_link = request.query_params.get('reset_link') %}
+        {% if notice_msg %}
+        <div class="panel" role="status" style="padding:0.85rem 1rem;border-color:var(--border-strong);">
+            <div style="font-weight:700;font-size:0.88rem;color:var(--text);">{{ notice_msg }}</div>
+            {% if reset_link %}
+            <div style="margin-top:0.35rem;font-size:0.8rem;word-break:break-all;color:var(--muted);">
+                Dev link: <a href="{{ reset_link }}" style="color:var(--text);font-weight:600;">{{ reset_link }}</a>
+            </div>
+            {% endif %}
+        </div>
+        {% endif %}
+
+        <section class="kpi-grid" aria-label="Platform KPIs">
+            <div class="kpi-card">
+                <p class="kpi-label">Users</p>
+                <p class="kpi-value">{{ kpis.total_users }}</p>
+                <p class="kpi-sub">{{ kpis.active_users }} active{% if kpis.user_delta %} &bull; {{ kpis.user_delta }}{% endif %}</p>
+            </div>
+            <div class="kpi-card">
+                <p class="kpi-label">Trips</p>
+                <p class="kpi-value">{{ kpis.total_trips }}</p>
+            </div>
+            <div class="kpi-card">
+                <p class="kpi-label">Expenses{% if range_key != 'all' %} ({{ range_key|upper }}){% endif %}</p>
+                <p class="kpi-value">{{ kpis.total_expenses }}</p>
+                {% if kpis.expense_delta %}
+                <p class="kpi-sub">{{ kpis.expense_delta }}</p>
+                {% endif %}
+            </div>
+            <div class="kpi-card">
+                <p class="kpi-label">Volume by Currency</p>
+                {% if kpis.volume_by_currency %}
+                <div class="volume-list">
+                    {% for v in kpis.volume_by_currency %}
+                    <span>{{ v.currency }} {{ v.amount }}</span>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <p class="kpi-value">—</p>
+                {% endif %}
+            </div>
+        </section>
+
+        <section class="panel" aria-label="Engagement and retention metrics">
+            <div class="panel-head">
+                <h2>Engagement &amp; Retention</h2>
+                <span class="count-badge">Anonymized</span>
+            </div>
+            <div class="health-grid" style="grid-template-columns:repeat(4, minmax(0, 1fr));">
+                <div class="health-item">
+                    <span class="health-name">DAU (24h)</span>
+                    <div class="health-val">{{ engagement.dau }}</div>
+                    <div class="health-sub">Active payers</div>
+                </div>
+                <div class="health-item">
+                    <span class="health-name">WAU / MAU</span>
+                    <div class="health-val">{{ engagement.wau }} / {{ engagement.mau }}</div>
+                    <div class="health-sub">7d / 30d active</div>
+                </div>
+                <div class="health-item">
+                    <span class="health-name">Trip Activation</span>
+                    <div class="health-val">{{ engagement.activation_pct }}%</div>
+                    <div class="health-sub">{{ engagement.users_in_trips }} of {{ kpis.total_users }} users</div>
+                </div>
+                <div class="health-item">
+                    <span class="health-name">Avg / Active Trip</span>
+                    <div class="health-val">{{ engagement.avg_exp_per_trip }}</div>
+                    <div class="health-sub">Expenses per trip</div>
+                </div>
+            </div>
+        </section>
+
+        <section id="admin-system-health" class="panel" aria-label="System health and integrations">
+            <div class="panel-head">
+                <h2>System Health &amp; Integrations</h2>
+                <span class="count-badge">{{ system_health.app_env|upper }}</span>
+            </div>
+            <div class="health-grid">
+                <div class="health-item">
+                    <div class="health-top">
+                        <span class="health-name">Database</span>
+                        <span class="health-badge hb-ok">Healthy</span>
+                    </div>
+                    <div class="health-val">{{ system_health.db_engine }} &bull; {{ system_health.db_ping_ms }} ms</div>
+                    <div class="health-sub">Size: {{ system_health.db_size }}</div>
+                </div>
+
+                <div class="health-item">
+                    <div class="health-top">
+                        <span class="health-name">Uploads Storage</span>
+                        <span class="health-badge hb-ok">Ready</span>
+                    </div>
+                    <div class="health-val">{{ system_health.upload_size }}</div>
+                    <div class="health-sub">{{ system_health.upload_files }} stored file{{ '' if system_health.upload_files == 1 else 's' }}</div>
+                </div>
+
+                <div class="health-item">
+                    <div class="health-top">
+                        <span class="health-name">Security Key</span>
+                        <span class="health-badge hb-{{ system_health.secret_kind }}">{{ 'Strong' if system_health.secret_kind == 'ok' else 'Review' }}</span>
+                    </div>
+                    <div class="health-val">{{ system_health.secret_label }}</div>
+                    <div class="health-sub">Public URL: {{ system_health.public_url_label }}</div>
+                </div>
+
+                <div class="health-item">
+                    <div class="health-top">
+                        <span class="health-name">Gemini Receipt OCR</span>
+                        <span class="health-badge hb-{{ system_health.ocr_kind }}">{{ system_health.ocr_label }}</span>
+                    </div>
+                    <div class="health-val">{{ 'Auto-fill enabled' if system_health.ocr_kind == 'ok' else 'Not configured' }}</div>
+                    <div class="health-sub">No keys shown here</div>
+                </div>
+
+                <div class="health-item">
+                    <div class="health-top">
+                        <span class="health-name">SMTP Email</span>
+                        <span class="health-badge hb-{{ system_health.smtp_kind }}">{{ system_health.smtp_label }}</span>
+                    </div>
+                    <div class="health-val">{{ 'Live delivery' if system_health.smtp_kind == 'ok' else 'Dev link fallback' }}</div>
+                    <div class="health-sub">Password reset emails</div>
+                </div>
+
+                <div class="health-item">
+                    <div class="health-top">
+                        <span class="health-name">Rate Limits (429)</span>
+                        <span class="health-badge {{ 'hb-warn' if telemetry.rate_limit_count > 0 else 'hb-ok' }}">{{ telemetry.rate_limit_count }}</span>
+                    </div>
+                    <div class="health-val">500 Errors: {{ telemetry.server_error_count }}</div>
+                    <div class="health-sub">In-memory since restart</div>
+                </div>
+            </div>
+            {% if telemetry.recent_events %}
+            <div style="margin-top:0.85rem;border-top:1px solid var(--border);padding-top:0.75rem;">
+                <div class="health-name" style="margin-bottom:0.45rem;">Recent 429 / 500 Events</div>
+                <div style="display:flex;flex-direction:column;gap:0.32rem;font-size:0.8rem;">
+                    {% for ev in telemetry.recent_events %}
+                    <div style="display:flex;justify-content:space-between;gap:0.75rem;color:var(--muted);">
+                        <span><strong style="color:var(--danger);">{{ ev.kind }}</strong> {{ ev.detail }}</span>
+                        <span style="white-space:nowrap;">{{ ev.at }}</span>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+            {% endif %}
+        </section>
+
+        <section class="charts-2" aria-label="Operations and security">
+            <div id="admin-banner-card" class="panel">
+                <div class="panel-head">
+                    <h2>Site-Wide Announcement Banner</h2>
+                    <span class="count-badge">{{ 'Active' if site_banner else 'Hidden' }}</span>
+                </div>
+                <form method="post" action="/admin/banner" style="display:flex;flex-direction:column;gap:0.6rem;">
+                    <input
+                        class="search-input"
+                        type="text"
+                        name="message"
+                        maxlength="280"
+                        value="{{ site_banner }}"
+                        placeholder="e.g. Scheduled maintenance tonight at 11 PM IST"
+                        aria-label="Site-wide announcement message"
+                    />
+                    <div style="display:flex;gap:0.5rem;flex-wrap:wrap;">
+                        <button type="submit" class="btn btn-primary">Save Banner</button>
+                        {% if site_banner %}
+                        <button type="submit" name="message" value="" class="btn">Clear Banner</button>
+                        {% endif %}
+                    </div>
+                </form>
+            </div>
+
+            <div id="admin-2fa-card" class="panel">
+                <div class="panel-head">
+                    <h2>Admin Session &amp; 2FA</h2>
+                    <span class="count-badge">{{ '2FA On' if current_admin.has_2fa else '12h TTL' }}</span>
+                </div>
+                {% if current_admin.has_2fa %}
+                <p class="page-sub" style="margin:0 0 0.7rem;">Google Authenticator 2FA is active. Admin sessions expire after <strong>12 hours</strong>.</p>
+                <form method="post" action="/admin/2fa/disable" style="display:flex;gap:0.5rem;flex-wrap:wrap;">
+                    <input class="search-input" type="text" name="code" inputmode="numeric" maxlength="6" placeholder="6-digit code to disable" required style="max-width:220px;" />
+                    <button type="submit" class="btn btn-danger" style="padding:0.48rem 0.9rem;font-size:0.84rem;">Disable 2FA</button>
+                </form>
+                {% else %}
+                <p class="page-sub" style="margin:0 0 0.7rem;">Admin sessions expire after <strong>12 hours</strong>. Optionally enable TOTP 2FA (Google Authenticator).</p>
+                <button type="button" id="start-2fa-btn" class="btn btn-primary">Set Up 2FA</button>
+                <form id="confirm-2fa-form" method="post" action="/admin/2fa/enable" hidden style="margin-top:0.75rem;display:flex;flex-direction:column;gap:0.55rem;">
+                    <div style="font-size:0.78rem;color:var(--muted);word-break:break-all;">
+                        Secret key: <strong id="totp-secret-display" style="color:var(--text);"></strong>
+                    </div>
+                    <input type="hidden" id="totp-secret-input" name="secret" value="" />
+                    <div style="display:flex;gap:0.5rem;flex-wrap:wrap;">
+                        <input class="search-input" type="text" name="code" inputmode="numeric" maxlength="6" placeholder="Enter 6-digit code" required style="max-width:200px;" />
+                        <button type="submit" class="btn btn-primary">Verify &amp; Enable</button>
+                    </div>
+                </form>
+                {% endif %}
+            </div>
+        </section>
+
+        <section class="charts-2" aria-label="Platform analytics charts">
+            <div class="panel">
+                <div class="panel-head">
+                    <h2>User Growth</h2>
+                    <span class="count-badge">{{ kpis.total_users }} total</span>
+                </div>
+                {% if signup_chart %}
+                <svg id="admin-user-growth-chart" class="chart-svg" viewBox="0 0 460 155" role="img" aria-label="Cumulative user signups chart">
+                    <line class="cg-grid" x1="{{ signup_chart.pad_l }}" y1="{{ signup_chart.top_y }}" x2="{{ signup_chart.right_x }}" y2="{{ signup_chart.top_y }}"></line>
+                    <line class="cg-grid" x1="{{ signup_chart.pad_l }}" y1="{{ signup_chart.base_y }}" x2="{{ signup_chart.right_x }}" y2="{{ signup_chart.base_y }}"></line>
+                    <text class="cg-axis" x="{{ signup_chart.pad_l - 6 }}" y="{{ signup_chart.top_y + 4 }}" text-anchor="end">{{ signup_chart.max_label }}</text>
+                    <text class="cg-axis" x="{{ signup_chart.pad_l - 6 }}" y="{{ signup_chart.base_y + 4 }}" text-anchor="end">0</text>
+                    <path class="cg-area" d="{{ signup_chart.area_path }}"></path>
+                    <path class="cg-line" d="{{ signup_chart.line_path }}"></path>
+                    {% for pt in signup_chart.points %}
+                    <circle class="cg-dot" cx="{{ pt.x }}" cy="{{ pt.y }}" r="3.8"><title>{{ pt.label }}: {{ pt.total }} total (+{{ pt.day_count }} new)</title>
+    <link rel="icon" type="image/png" href="/static/favicon.png?v=1" />
+    <link rel="apple-touch-icon" href="/static/apple-touch-icon.png?v=1" /></circle>
+                    {% if loop.first or loop.last or loop.length <= 6 %}
+                    <text class="cg-axis" x="{{ pt.x }}" y="{{ signup_chart.base_y + 16 }}" text-anchor="middle">{{ pt.label }}</text>
+                    {% endif %}
+                    {% endfor %}
+                </svg>
+                {% else %}
+                <p class="page-sub">No signup timestamps available yet.</p>
+                {% endif %}
+            </div>
+
+            <div class="panel">
+                <div class="panel-head">
+                    <h2>Expense Activity (Daily Count)</h2>
+                    <span class="count-badge">{{ kpis.total_expenses }} total</span>
+                </div>
+                {% if expense_activity_bars %}
+                <div id="admin-expense-activity-chart" class="bar-chart" role="img" aria-label="Daily expense count bar chart">
+                    {% for b in expense_activity_bars %}
+                    <div class="bar-col" title="{{ b.label }}: {{ b.count }} expense{{ '' if b.count == 1 else 's' }}">
+                        <span class="bar-val">{{ b.count }}</span>
+                        <div class="bar-track">
+                            <div class="bar-fill" style="height: {{ b.height_pct }}%;"></div>
+                        </div>
+                        <span class="bar-lbl">{{ b.label }}</span>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <p class="page-sub">No expenses logged yet.</p>
+                {% endif %}
+            </div>
+
+            <div class="panel">
+                <div class="panel-head">
+                    <h2>Category Mix (By Count)</h2>
+                    <span class="count-badge">{{ category_mix|length }} categories</span>
+                </div>
+                {% if category_mix %}
+                <div id="admin-category-donut" class="donut-wrap">
+                    <div class="donut-box">
+                        <svg class="donut-svg" viewBox="0 0 160 160" role="img" aria-label="Expense category mix donut chart">
+                            <circle cx="80" cy="80" r="62" fill="none" stroke="var(--surface-hover)" stroke-width="20"></circle>
+                            {% for c in category_mix %}
+                            <circle
+                                cx="80"
+                                cy="80"
+                                r="62"
+                                fill="none"
+                                stroke="{{ c.color }}"
+                                stroke-width="20"
+                                stroke-dasharray="{{ c.dash_len }} {{ donut_circ }}"
+                                stroke-dashoffset="{{ c.dash_offset }}"
+                            ></circle>
+                            {% endfor %}
+                        </svg>
+                        <div class="donut-center">
+                            <p class="donut-big">{{ kpis.total_expenses }}</p>
+                            <p class="donut-small">expenses</p>
+                        </div>
+                    </div>
+                    <div class="legend-list">
+                        {% for c in category_mix %}
+                        <div class="legend-item">
+                            <span class="legend-left"><span class="legend-dot" style="background:{{ c.color }};"></span>{{ c.name }}</span>
+                            <span class="legend-meta">{{ c.count }} &bull; {{ c.pct_label }}</span>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+                {% else %}
+                <p class="page-sub">No expenses logged yet.</p>
+                {% endif %}
+            </div>
+
+            <div class="panel">
+                <div class="panel-head">
+                    <h2>Account Health &amp; Roles</h2>
+                    <span class="count-badge">{{ kpis.active_pct }}% active</span>
+                </div>
+                <div class="split-stack">
+                    <div>
+                        <div class="split-head">
+                            <strong>Account Status</strong>
+                            <span>{{ kpis.active_users }} active &bull; {{ kpis.disabled_users }} disabled</span>
+                        </div>
+                        <div class="split-track">
+                            <div class="split-fill-ok" style="width: {{ kpis.active_pct }}%;"></div>
+                            <div class="split-fill-danger" style="width: {{ 100 - kpis.active_pct if kpis.total_users > 0 else 0 }}%;"></div>
+                        </div>
+                        <p class="split-sub">Disabled users are immediately signed out and blocked from login.</p>
+                    </div>
+                    <div>
+                        <div class="split-head">
+                            <strong>Role Distribution</strong>
+                            <span>{{ kpis.super_admin_count }} admin &bull; {{ kpis.regular_user_count }} user{{ '' if kpis.regular_user_count == 1 else 's' }}</span>
+                        </div>
+                        <div class="split-track">
+                            <div class="split-fill-main" style="width: {{ kpis.admin_pct }}%;"></div>
+                        </div>
+                        <p class="split-sub">Super admins can only be granted via CLI seed script.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section class="panel" aria-label="Users">
+            <div class="panel-head">
+                <h2>Users</h2>
+                <span class="count-badge">{{ filtered_user_count }}</span>
+            </div>
+            <div class="table-scroll">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Name</th>
+                            <th>Email</th>
+                            <th>Role</th>
+                            <th class="num">Trips</th>
+                            <th>Status</th>
+                            <th class="num">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for u in users %}
+                        <tr>
+                            <td class="num">#{{ u.id }}</td>
+                            <td>{{ u.full_name }}</td>
+                            <td>{{ u.email }}</td>
+                            <td><span class="pill {{ 'pill-admin' if u.role == 'super_admin' else 'pill-user' }}">{{ u.role }}</span></td>
+                            <td class="num">{{ u.trip_count }}</td>
+                            <td><span class="pill {{ 'pill-active' if u.is_active else 'pill-disabled' }}">{{ 'active' if u.is_active else 'disabled' }}</span></td>
+                            <td class="num">
+                                {% if u.id == current_admin.id %}
+                                <span style="font-size:0.74rem;color:var(--muted);">Current</span>
+                                {% else %}
+                                <div style="display:inline-flex;gap:0.4rem;align-items:center;justify-content:flex-end;">
+                                    <form
+                                        method="post"
+                                        action="/admin/users/{{ u.id }}/send-reset"
+                                        style="margin:0;display:inline;"
+                                        data-confirm-msg="Generate a 30-min password reset link for {{ u.email }}?"
+                                        onsubmit="return confirm(this.dataset.confirmMsg);"
+                                    >
+                                        <button type="submit" class="btn" style="padding:0.28rem 0.6rem;font-size:0.76rem;">Reset</button>
+                                    </form>
+                                    <form
+                                        method="post"
+                                        action="/admin/users/{{ u.id }}/toggle-active"
+                                        style="margin:0;display:inline;"
+                                        data-confirm-msg="{{ 'Disable' if u.is_active else 'Re-enable' }} {{ u.email }}?"
+                                        onsubmit="return confirm(this.dataset.confirmMsg);"
+                                    >
+                                        <button type="submit" class="btn {{ 'btn-danger' if u.is_active else 'btn-ok' }}">
+                                            {{ 'Disable' if u.is_active else 'Enable' }}
+                                        </button>
+                                    </form>
+                                </div>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% else %}
+                        <tr><td colspan="7" class="empty-row">No users found.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% if user_pages > 1 %}
+            <div class="pager">
+                {% if user_page > 1 %}
+                <a class="btn" href="/admin?range={{ range_key }}&q={{ search|urlencode }}&user_page={{ user_page - 1 }}">&larr; Prev</a>
+                {% endif %}
+                <span>Page {{ user_page }} of {{ user_pages }}</span>
+                {% if user_page < user_pages %}
+                <a class="btn" href="/admin?range={{ range_key }}&q={{ search|urlencode }}&user_page={{ user_page + 1 }}">Next &rarr;</a>
+                {% endif %}
+            </div>
+            {% endif %}
+        </section>
+
+        <section class="panel" aria-label="Audit logs">
+            <div class="panel-head" style="flex-wrap:wrap;">
+                <div style="display:flex;align-items:center;gap:0.6rem;">
+                    <h2>Admin Audit Log</h2>
+                    <span class="count-badge">{{ total_audit }} total</span>
+                </div>
+                <form method="get" action="/admin" style="display:flex;flex-wrap:wrap;gap:0.45rem;align-items:center;">
+                    <input type="hidden" name="range" value="{{ range_key }}" />
+                    <input type="hidden" name="q" value="{{ search }}" />
+                    <select class="search-input" name="audit_action" aria-label="Filter by audit action" style="min-width:160px;flex:0 1 auto;">
+                        <option value="">All actions</option>
+                        {% for act in distinct_actions %}
+                        <option value="{{ act }}" {% if audit_action == act %}selected{% endif %}>{{ act }}</option>
+                        {% endfor %}
+                    </select>
+                    <input class="search-input" type="search" name="audit_q" value="{{ audit_q }}" placeholder="Admin email or IP..." style="min-width:165px;flex:0 1 auto;" />
+                    <button type="submit" class="btn">Filter</button>
+                    <a class="btn btn-primary" href="/admin/audit.csv?audit_action={{ audit_action|urlencode }}&audit_q={{ audit_q|urlencode }}">Export Audit CSV</a>
+                </form>
+            </div>
+            <div class="table-scroll">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Admin</th>
+                            <th>Action</th>
+                            <th>Target</th>
+                            <th>IP</th>
+                            <th>Timestamp</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for a in audit_logs %}
+                        <tr>
+                            <td class="num">#{{ a.id }}</td>
+                            <td>{{ a.admin_email }}</td>
+                            <td><span class="audit-action">{{ a.action }}</span></td>
+                            <td>{{ a.target_type }}{% if a.target_id != '—' %} #{{ a.target_id }}{% endif %}</td>
+                            <td>{{ a.ip_address }}</td>
+                            <td>{{ a.created_label }}</td>
+                        </tr>
+                        {% else %}
+                        <tr><td colspan="6" class="empty-row">No audit events recorded yet.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% if audit_pages > 1 %}
+            <div class="pager">
+                {% if audit_page > 1 %}
+                <a class="btn" href="/admin?range={{ range_key }}&q={{ search|urlencode }}&user_page={{ user_page }}&audit_action={{ audit_action|urlencode }}&audit_q={{ audit_q|urlencode }}&audit_page={{ audit_page - 1 }}">&larr; Prev</a>
+                {% endif %}
+                <span>Page {{ audit_page }} of {{ audit_pages }}</span>
+                {% if audit_page < audit_pages %}
+                <a class="btn" href="/admin?range={{ range_key }}&q={{ search|urlencode }}&user_page={{ user_page }}&audit_action={{ audit_action|urlencode }}&audit_q={{ audit_q|urlencode }}&audit_page={{ audit_page + 1 }}">Next &rarr;</a>
+                {% endif %}
+            </div>
+            {% endif %}
+        </section>
+    </main>
+
+    <script>
+        (function () {
+            const btn = document.getElementById("admin-theme-toggle");
+            if (!btn) return;
+            function syncLabel() {
+                const cur = document.documentElement.getAttribute("data-theme") || "dark";
+                btn.textContent = cur === "light" ? "Dark Mode" : "Light Mode";
+            }
+            syncLabel();
+            btn.addEventListener("click", async () => {
+                const cur = document.documentElement.getAttribute("data-theme") || "dark";
+                const next = cur === "light" ? "dark" : "light";
+                if (window.applyRoamTheme) window.applyRoamTheme(next);
+                syncLabel();
+                try {
+                    const body = new FormData();
+                    body.append("theme", next);
+                    await fetch("/account/theme", {
+                        method: "POST",
+                        body,
+                        headers: { "Accept": "application/json" },
+                    });
+                } catch (_) {}
+            });
+            const btn2fa = document.getElementById("start-2fa-btn");
+            const form2fa = document.getElementById("confirm-2fa-form");
+            const secretDisplay = document.getElementById("totp-secret-display");
+            const secretInput = document.getElementById("totp-secret-input");
+            if (btn2fa && form2fa) {
+                btn2fa.addEventListener("click", async () => {
+                    btn2fa.disabled = true;
+                    try {
+                        const r = await fetch("/admin/2fa/setup", { method: "POST" });
+                        const data = await r.json();
+                        if (data.secret) {
+                            secretDisplay.textContent = data.secret;
+                            secretInput.value = data.secret;
+                            form2fa.hidden = false;
+                            btn2fa.hidden = true;
+                        }
+                    } finally {
+                        btn2fa.disabled = false;
+                    }
+                });
+            }
+        })();
+    </script>
+</body>
+
+</html>

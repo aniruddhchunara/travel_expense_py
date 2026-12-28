@@ -1,0 +1,691 @@
+<!doctype html>
+<html lang="en" data-theme="{{ 'light' if (current_user.theme or request.cookies.get('rl_theme')) == 'light' else 'dark' }}">
+
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Account — RoamLedger</title>
+    <link rel="icon" type="image/png" href="/static/favicon.png?v=1" />
+    <link rel="apple-touch-icon" href="/static/apple-touch-icon.png?v=1" />
+    <link rel="manifest" href="/manifest.json" />
+    <meta name="theme-color" content="#000000" />
+    <script src="/static/theme.js?v=1"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@600;700;800&family=Roboto:wght@400;500;700&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="/static/theme.css?v=5" />
+    <style>
+        :root {
+            --font-sans: "Roboto", system-ui, -apple-system, sans-serif;
+            --font-display: "Figtree", "Roboto", system-ui, sans-serif;
+            --bg-0: #000000;
+            --glass: rgba(14, 16, 22, 0.62);
+            --glass-input: rgba(6, 8, 12, 0.78);
+            --border: rgba(255, 255, 255, 0.11);
+            --border-glow: rgba(45, 212, 191, 0.48);
+            --text: #f8fafc;
+            --muted: #9ca3af;
+            --teal: #14b8a6;
+            --teal-bright: #2dd4bf;
+            --danger: #fb7185;
+            --ease: cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        *, *::before, *::after {
+            box-sizing: border-box;
+        }
+
+        html {
+            background: var(--bg-0);
+        }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            font-family: var(--font-sans);
+            color: var(--text);
+            -webkit-font-smoothing: antialiased;
+            background:
+                radial-gradient(ellipse 70% 45% at 15% -5%, rgba(20, 184, 166, 0.28), transparent 60%),
+                radial-gradient(ellipse 55% 42% at 90% 10%, rgba(99, 102, 241, 0.22), transparent 58%),
+                radial-gradient(ellipse 65% 48% at 50% 105%, rgba(16, 185, 129, 0.2), transparent 65%),
+                linear-gradient(180deg, #030305 0%, #000000 55%, #000000 100%);
+            background-attachment: fixed;
+            padding-bottom: 3rem;
+        }
+
+        h1, h2, .brand-text, .stat-value {
+            font-family: var(--font-display);
+        }
+
+        .stat-value {
+            font-variant-numeric: tabular-nums;
+        }
+
+        /* Sticky Glass Topbar */
+        .topbar {
+            position: sticky;
+            top: 0;
+            z-index: 20;
+            background: rgba(5, 6, 9, 0.8);
+            border-bottom: 1px solid var(--border);
+            backdrop-filter: blur(18px) saturate(140%);
+            -webkit-backdrop-filter: blur(18px) saturate(140%);
+        }
+
+        .topbar-inner {
+            max-width: 780px;
+            margin: 0 auto;
+            padding: 0.82rem 1rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.75rem;
+        }
+
+        .brand {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.55rem;
+            text-decoration: none;
+            color: var(--text);
+            font-weight: 800;
+            font-size: 1.08rem;
+        }
+
+        .earth-logo {
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            flex-shrink: 0;
+            background-color: #0b4f6c;
+            background-image: url("/static/logo.png?v=1");
+            background-repeat: repeat-x;
+            background-position: 0% 50%;
+            background-size: 200% 100%;
+            border: 1px solid rgba(153, 246, 228, 0.5);
+            box-shadow: inset -6px -4px 10px rgba(2, 6, 23, 0.78), 0 0 14px rgba(45, 212, 191, 0.35);
+            animation: earthSpin 14s linear infinite;
+        }
+
+        @keyframes earthSpin {
+            from { background-position: 0% 50%; }
+            to   { background-position: 200% 50%; }
+        }
+
+        .top-actions {
+            display: flex;
+            align-items: center;
+            gap: 0.55rem;
+        }
+
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.38rem;
+            padding: 0.52rem 0.95rem;
+            border-radius: 10px;
+            font: inherit;
+            font-size: 0.86rem;
+            font-weight: 600;
+            text-decoration: none;
+            cursor: pointer;
+            border: 1px solid var(--border);
+            transition: transform 0.16s var(--ease), background-color 0.18s var(--ease), border-color 0.18s var(--ease), filter 0.18s var(--ease);
+        }
+
+        .btn:active { transform: scale(0.97); }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #2dd4bf, #0f766e);
+            border-color: rgba(94, 234, 212, 0.45);
+            color: #032026;
+            box-shadow: 0 4px 18px rgba(20, 184, 166, 0.28);
+        }
+
+        .btn-primary:hover {
+            filter: brightness(1.07);
+            transform: translateY(-1px);
+        }
+
+        .btn-ghost {
+            background: rgba(255, 255, 255, 0.06);
+            color: var(--text);
+        }
+
+        .btn-ghost:hover {
+            background: rgba(255, 255, 255, 0.12);
+            border-color: var(--border-glow);
+        }
+
+        .btn-danger {
+            background: rgba(244, 63, 94, 0.14);
+            color: #fda4af;
+            border-color: rgba(251, 113, 133, 0.35);
+        }
+
+        .btn-danger:hover {
+            background: rgba(244, 63, 94, 0.24);
+        }
+
+        .container {
+            max-width: 780px;
+            margin: 0 auto;
+            padding: 1.4rem 1rem 2rem;
+            display: flex;
+            flex-direction: column;
+            gap: 1.15rem;
+        }
+
+        /* Alerts */
+        .alert {
+            padding: 0.78rem 1rem;
+            border-radius: 13px;
+            font-size: 0.88rem;
+            font-weight: 500;
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+        }
+
+        .alert-ok {
+            background: rgba(20, 184, 166, 0.18);
+            border: 1px solid rgba(45, 212, 191, 0.45);
+            color: #99f6e4;
+        }
+
+        .alert-err {
+            background: rgba(244, 63, 94, 0.16);
+            border: 1px solid rgba(251, 113, 133, 0.45);
+            color: #fecdd3;
+        }
+
+        /* Glass Card */
+        .card {
+            background: var(--glass);
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            padding: 1.35rem;
+            box-shadow: 0 14px 36px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.09);
+            backdrop-filter: blur(20px) saturate(140%);
+            -webkit-backdrop-filter: blur(20px) saturate(140%);
+        }
+
+        /* Profile Hero */
+        .profile-hero {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 1.25rem;
+        }
+
+        .avatar-ring {
+            position: relative;
+            width: 98px;
+            height: 98px;
+            border-radius: 50%;
+            padding: 3px;
+            background: linear-gradient(135deg, #2dd4bf, #6366f1, #10b981);
+            box-shadow: 0 0 26px rgba(45, 212, 191, 0.32);
+            flex-shrink: 0;
+        }
+
+        .avatar-inner {
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            overflow: hidden;
+            background: #0b1220;
+            display: grid;
+            place-items: center;
+            font-family: var(--font-display);
+            font-size: 2rem;
+            font-weight: 800;
+            color: #99f6e4;
+            text-transform: uppercase;
+        }
+
+        .avatar-img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+        }
+
+        .profile-meta {
+            flex: 1;
+            min-width: 200px;
+        }
+
+        .profile-name {
+            margin: 0 0 0.2rem;
+            font-size: 1.5rem;
+            font-weight: 800;
+            letter-spacing: -0.02em;
+        }
+
+        .profile-email {
+            margin: 0 0 0.55rem;
+            font-size: 0.9rem;
+            color: var(--muted);
+        }
+
+        .member-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.35rem;
+            font-size: 0.76rem;
+            font-weight: 600;
+            color: #99f6e4;
+            background: rgba(20, 184, 166, 0.14);
+            border: 1px solid rgba(45, 212, 191, 0.32);
+            padding: 0.22rem 0.65rem;
+            border-radius: 999px;
+        }
+
+        .avatar-controls {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 0.6rem;
+            margin-top: 1.1rem;
+            padding-top: 1.1rem;
+            border-top: 1px solid rgba(255, 255, 255, 0.08);
+        }
+
+        .file-hidden {
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        .avatar-hint {
+            font-size: 0.78rem;
+            color: var(--muted);
+        }
+
+        /* Mini Stats */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 0.75rem;
+        }
+
+        .stat-box {
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 14px;
+            padding: 0.85rem 0.95rem;
+        }
+
+        .stat-label {
+            margin: 0 0 0.22rem;
+            font-size: 0.72rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: var(--muted);
+        }
+
+        .stat-value {
+            margin: 0;
+            font-size: 1.25rem;
+            font-weight: 700;
+            color: var(--text);
+        }
+
+        /* Forms */
+        .card-title {
+            margin: 0 0 1rem;
+            font-size: 1.08rem;
+            font-weight: 700;
+        }
+
+        .form-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 0.88rem;
+        }
+
+        .field {
+            display: flex;
+            flex-direction: column;
+            gap: 0.32rem;
+        }
+
+        .label {
+            font-size: 0.8rem;
+            font-weight: 600;
+            color: var(--muted);
+        }
+
+        .input {
+            width: 100%;
+            font: inherit;
+            font-size: 0.95rem;
+            color: var(--text);
+            background: var(--glass-input);
+            border: 1px solid var(--border);
+            border-radius: 11px;
+            padding: 0.68rem 0.85rem;
+            color-scheme: dark;
+            transition: border-color 0.18s var(--ease), box-shadow 0.18s var(--ease);
+        }
+
+        .input:focus {
+            outline: none;
+            border-color: var(--teal-bright);
+            box-shadow: 0 0 0 3px rgba(45, 212, 191, 0.18);
+        }
+
+        .input[readonly] {
+            opacity: 0.65;
+            cursor: not-allowed;
+        }
+
+        .form-actions {
+            display: flex;
+            justify-content: flex-end;
+            padding-top: 0.25rem;
+        }
+
+        @media (min-width: 640px) {
+            .form-grid-2 {
+                grid-template-columns: 1fr 1fr;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .stats-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .profile-hero {
+                flex-direction: column;
+                text-align: center;
+            }
+
+            .avatar-controls {
+                justify-content: center;
+            }
+
+            .form-actions .btn {
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <header class="topbar">
+        <div class="topbar-inner">
+            <a class="brand" href="/trips">
+                <span class="earth-logo" aria-hidden="true"></span>
+                <span class="brand-text">RoamLedger</span>
+            </a>
+            <div class="top-actions">
+                <a class="btn btn-ghost" href="/trips">&larr; Trips</a>
+                <form method="post" action="/auth/logout" style="margin:0;">
+                    <button class="btn btn-ghost" type="submit">Logout</button>
+                </form>
+            </div>
+        </div>
+    </header>
+
+    <main class="container">
+        {% if notice %}
+        <div class="alert alert-ok" role="status">{{ notice }}</div>
+        {% endif %}
+        {% if error %}
+        <div class="alert alert-err" role="alert">{{ error }}</div>
+        {% endif %}
+
+        <!-- Profile Picture & Summary Card -->
+        <section class="card" aria-label="Profile overview">
+            <div class="profile-hero">
+                <div class="avatar-ring">
+                    <div class="avatar-inner" id="avatar-preview-box">
+                        {% if current_user.avatar_key %}
+                        <img
+                            id="avatar-preview-img"
+                            class="avatar-img"
+                            src="/account/avatar/{{ current_user.id }}"
+                            alt="{{ current_user.full_name }}"
+                        />
+                        {% else %}
+                        <span id="avatar-initials">{{ current_user.full_name[:1] }}</span>
+                        <img id="avatar-preview-img" class="avatar-img" alt="{{ current_user.full_name }}" style="display:none;" />
+                        {% endif %}
+                    </div>
+                </div>
+
+                <div class="profile-meta">
+                    <h1 class="profile-name">{{ current_user.full_name }}</h1>
+                    <p class="profile-email">{{ current_user.email }}</p>
+                    <span class="member-chip">
+                        {{ current_user.home_currency or "INR" }}{% if member_since %} &bull; Member since {{ member_since }}{% endif %}
+                    </span>
+                </div>
+            </div>
+
+            <div class="avatar-controls">
+                <form id="avatar-form" method="post" action="/account/avatar" enctype="multipart/form-data" style="display:flex;flex-wrap:wrap;align-items:center;gap:0.6rem;margin:0;">
+                    <label class="btn btn-ghost" for="avatar-file">
+                        Choose Photo
+                        <input id="avatar-file" class="file-hidden" type="file" name="avatar" accept="image/jpeg,image/png,image/webp" required />
+                    </label>
+                    <button id="upload-avatar-btn" class="btn btn-primary" type="submit">Upload Photo</button>
+                </form>
+
+                {% if current_user.avatar_key %}
+                <form method="post" action="/account/avatar/remove" style="margin:0;">
+                    <button class="btn btn-danger" type="submit">Remove</button>
+                </form>
+                {% endif %}
+
+                <span id="avatar-file-name" class="avatar-hint">JPG, PNG, or WebP (max 5 MB)</span>
+            </div>
+        </section>
+
+        <!-- Stats -->
+        <section class="stats-grid" aria-label="Account stats">
+            <div class="stat-box">
+                <p class="stat-label">Trips Joined</p>
+                <p class="stat-value">{{ trip_count }}</p>
+            </div>
+            <div class="stat-box">
+                <p class="stat-label">Expenses Paid</p>
+                <p class="stat-value">{{ expense_count }}</p>
+            </div>
+            <div class="stat-box">
+                <p class="stat-label">Total Paid</p>
+                <p class="stat-value">{{ total_paid }}</p>
+            </div>
+        </section>
+
+        <!-- App Theme / Appearance -->
+        <section class="card" aria-label="Appearance">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:0.75rem;margin-bottom:0.85rem;">
+                <div>
+                    <h2 class="card-title" style="margin:0;">App Theme</h2>
+                    <p class="avatar-hint" style="margin:0.2rem 0 0;">Choose the black &amp; white theme for RoamLedger.</p>
+                </div>
+                <span id="theme-save-status" class="avatar-hint" role="status" aria-live="polite"></span>
+            </div>
+            <form id="theme-form" method="post" action="/account/theme">
+                <div class="theme-grid">
+                    <label class="theme-option{% if (current_user.theme or 'dark') == 'dark' %} is-selected{% endif %}" data-theme-card="dark">
+                        <input type="radio" name="theme" value="dark" {% if (current_user.theme or 'dark') == 'dark' %}checked{% endif %} />
+                        <div class="theme-preview theme-preview-dark" aria-hidden="true">
+                            <span class="tp-bar"></span>
+                            <span class="tp-line"></span>
+                        </div>
+                        <div class="theme-option-head">
+                            <span>Dark Mode</span>
+                            <span class="theme-check" aria-hidden="true">&#10003;</span>
+                        </div>
+                        <span class="theme-option-sub">Black background, crisp white accents</span>
+                    </label>
+
+                    <label class="theme-option{% if current_user.theme == 'light' %} is-selected{% endif %}" data-theme-card="light">
+                        <input type="radio" name="theme" value="light" {% if current_user.theme == 'light' %}checked{% endif %} />
+                        <div class="theme-preview theme-preview-light" aria-hidden="true">
+                            <span class="tp-bar"></span>
+                            <span class="tp-line"></span>
+                        </div>
+                        <div class="theme-option-head">
+                            <span>Light Mode</span>
+                            <span class="theme-check" aria-hidden="true">&#10003;</span>
+                        </div>
+                        <span class="theme-option-sub">White background, crisp black accents</span>
+                    </label>
+                </div>
+                <div class="form-actions" style="margin-top:0.85rem;">
+                    <button class="btn btn-primary" type="submit">Save Theme</button>
+                </div>
+            </form>
+        </section>
+
+        <!-- Account Details -->
+        <section class="card" aria-label="Account details">
+            <h2 class="card-title">Account Details</h2>
+            <form class="form-grid" method="post" action="/account">
+                <div class="form-grid form-grid-2">
+                    <div class="field">
+                        <label class="label" for="acc-name">Full name</label>
+                        <input id="acc-name" class="input" type="text" name="full_name" value="{{ current_user.full_name }}" required />
+                    </div>
+                    <div class="field">
+                        <label class="label" for="acc-currency">Home currency</label>
+                        <select id="acc-currency" class="input" name="home_currency">
+                            {% for code in currency_options %}
+                            <option value="{{ code }}" {% if code == (current_user.home_currency or 'INR')|upper %}selected{% endif %}>{{ code }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                </div>
+
+                <div class="field">
+                    <label class="label" for="acc-email">Email address</label>
+                    <input id="acc-email" class="input" type="email" value="{{ current_user.email }}" readonly />
+                </div>
+
+                <div class="field">
+                    <label class="label" for="acc-upi">UPI ID (optional, for INR settlements)</label>
+                    <input
+                        id="acc-upi"
+                        class="input"
+                        type="text"
+                        name="upi_id"
+                        value="{{ current_user.upi_id or '' }}"
+                        placeholder="e.g. yourname@okaxis"
+                    />
+                </div>
+
+                <div class="form-actions">
+                    <button class="btn btn-primary" type="submit">Save Changes</button>
+                </div>
+            </form>
+        </section>
+
+        <!-- Change Password -->
+        <section class="card" aria-label="Security">
+            <h2 class="card-title">Change Password</h2>
+            <form class="form-grid" method="post" action="/account/password">
+                <div class="field">
+                    <label class="label" for="pw-current">Current password</label>
+                    <input id="pw-current" class="input" type="password" name="current_password" autocomplete="current-password" required />
+                </div>
+                <div class="form-grid form-grid-2">
+                    <div class="field">
+                        <label class="label" for="pw-new">New password</label>
+                        <input id="pw-new" class="input" type="password" name="new_password" autocomplete="new-password" minlength="8" placeholder="8+ characters" required />
+                    </div>
+                    <div class="field">
+                        <label class="label" for="pw-confirm">Confirm new password</label>
+                        <input id="pw-confirm" class="input" type="password" name="confirm_password" autocomplete="new-password" minlength="8" required />
+                    </div>
+                </div>
+                <div class="form-actions">
+                    <button class="btn btn-primary" type="submit">Update Password</button>
+                </div>
+            </form>
+        </section>
+
+        <!-- Danger Zone: Delete Account -->
+        <section class="card danger-zone" aria-label="Delete account">
+            <h2 class="card-title">Delete Account</h2>
+            <p class="avatar-hint" style="margin:-0.45rem 0 0.9rem;">Permanently delete your RoamLedger account and profile photo. Trips with your expenses or settlements must be deleted first.</p>
+            <form class="form-grid" method="post" action="/account/delete" onsubmit="return confirm('Permanently delete your account? This cannot be undone.');">
+                <div class="field">
+                    <label class="label" for="del-confirm-pw">Confirm current password</label>
+                    <input id="del-confirm-pw" class="input" type="password" name="confirm_password" autocomplete="current-password" required />
+                </div>
+                <div class="form-actions">
+                    <button class="btn btn-danger" type="submit">Delete My Account</button>
+                </div>
+            </form>
+        </section>
+    </main>
+
+    <script>
+        (function () {
+            const fileInput = document.getElementById("avatar-file");
+            const nameEl = document.getElementById("avatar-file-name");
+            const previewImg = document.getElementById("avatar-preview-img");
+            const initialsEl = document.getElementById("avatar-initials");
+
+            if (fileInput) {
+                fileInput.addEventListener("change", () => {
+                    const file = fileInput.files && fileInput.files[0];
+                    if (!file) return;
+                    nameEl.textContent = file.name;
+                    const reader = new FileReader();
+                    reader.onload = (e) => {
+                        previewImg.src = e.target.result;
+                        previewImg.style.display = "block";
+                        if (initialsEl) initialsEl.style.display = "none";
+                    };
+                    reader.readAsDataURL(file);
+                });
+            }
+
+            // Instant Dark / Light theme switching with backend persistence
+            const serverTheme = "{{ (current_user.theme or 'dark') }}";
+            if (window.applyRoamTheme) {
+                window.applyRoamTheme(serverTheme);
+            }
+            const themeStatus = document.getElementById("theme-save-status");
+            const themeCards = document.querySelectorAll("[data-theme-card]");
+            themeCards.forEach((card) => {
+                const radio = card.querySelector('input[type="radio"][name="theme"]');
+                if (!radio) return;
+                radio.addEventListener("change", async () => {
+                    const next = radio.value;
+                    themeCards.forEach((c) => c.classList.toggle("is-selected", c === card));
+                    if (window.applyRoamTheme) window.applyRoamTheme(next);
+                    if (themeStatus) themeStatus.textContent = "Saving...";
+                    try {
+                        const body = new FormData();
+                        body.append("theme", next);
+                        const resp = await fetch("/account/theme", {
+                            method: "POST",
+                            body,
+                            headers: { "Accept": "application/json" },
+                        });
+                        if (resp.ok && themeStatus) {
+                            themeStatus.textContent = next === "light" ? "Light mode saved" : "Dark mode saved";
+                        } else if (themeStatus) {
+                            themeStatus.textContent = "Click Save Theme to retry";
+                        }
+                    } catch (_) {
+                        if (themeStatus) themeStatus.textContent = "Applied locally";
+                    }
+                });
+            });
+        })();
+    </script>
+</body>
+
+</html>

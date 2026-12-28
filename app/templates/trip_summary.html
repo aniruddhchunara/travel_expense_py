@@ -1,0 +1,361 @@
+<!doctype html>
+<html lang="en" data-theme="{{ 'light' if request.cookies.get('rl_theme') == 'light' else 'dark' }}">
+
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{{ title or "Trip Summary" }} — RoamLedger</title>
+    <link rel="icon" type="image/png" href="/static/favicon.png?v=1" />
+    <link rel="apple-touch-icon" href="/static/apple-touch-icon.png?v=1" />
+    <link rel="manifest" href="/manifest.json" />
+    <meta name="theme-color" content="#000000" />
+    <script src="/static/theme.js?v=1"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@600;700;800&family=Roboto:wght@400;500;700&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="/static/theme.css?v=5" />
+    <style>
+        *, *::before, *::after { box-sizing: border-box; }
+        body {
+            margin: 0;
+            font-family: "Roboto", system-ui, -apple-system, sans-serif;
+            color: #0f172a;
+            background: #0b1116;
+            padding: 1.5rem 1rem 3rem;
+        }
+        .toolbar {
+            max-width: 860px;
+            margin: 0 auto 1rem;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.65rem;
+        }
+        .toolbar-group {
+            display: flex;
+            gap: 0.5rem;
+            flex-wrap: wrap;
+        }
+        .tool-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.35rem;
+            text-decoration: none;
+            border: 1px solid rgba(255, 255, 255, 0.16);
+            background: rgba(255, 255, 255, 0.08);
+            color: #f8fafc;
+            font: inherit;
+            font-size: 0.84rem;
+            font-weight: 600;
+            padding: 0.5rem 0.9rem;
+            border-radius: 10px;
+            cursor: pointer;
+        }
+        .tool-btn-primary {
+            border-color: transparent;
+            background: linear-gradient(135deg, #2dd4bf, #0f766e);
+            color: #032026;
+        }
+        .sheet {
+            max-width: 860px;
+            margin: 0 auto;
+            background: #ffffff;
+            color: #09090b;
+            border-radius: 14px;
+            padding: 2.2rem 2.3rem;
+            box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+        }
+        .sheet-head {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 1rem;
+            padding-bottom: 1.15rem;
+            border-bottom: 2px solid #09090b;
+        }
+        .brand {
+            font-family: "Figtree", "Roboto", sans-serif;
+            font-size: 0.82rem;
+            font-weight: 800;
+            letter-spacing: 0.06em;
+            text-transform: uppercase;
+            color: #09090b !important;
+            margin: 0 0 0.25rem;
+        }
+        h1 {
+            font-family: "Figtree", "Roboto", sans-serif;
+            margin: 0;
+            font-size: 1.75rem;
+            font-weight: 800;
+            color: #0f172a;
+        }
+        .meta {
+            margin: 0.2rem 0 0;
+            font-size: 0.88rem;
+            color: #475569;
+        }
+        .head-right {
+            text-align: right;
+            font-size: 0.8rem;
+            color: #64748b;
+        }
+        .kpi-grid {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 0.7rem;
+            margin: 1.25rem 0 1.5rem;
+        }
+        .kpi-box {
+            border: 1px solid #e2e8f0;
+            border-radius: 10px;
+            padding: 0.75rem 0.85rem;
+            background: #f8fafc;
+        }
+        .kpi-label {
+            margin: 0 0 0.2rem;
+            font-size: 0.72rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            color: #64748b;
+        }
+        .kpi-val {
+            margin: 0;
+            font-family: "Figtree", "Roboto", sans-serif;
+            font-size: 1.15rem;
+            font-weight: 800;
+            color: #0f172a;
+            font-variant-numeric: tabular-nums;
+        }
+        h2 {
+            font-family: "Figtree", "Roboto", sans-serif;
+            font-size: 1.05rem;
+            font-weight: 700;
+            color: #0f172a;
+            margin: 1.4rem 0 0.55rem;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.85rem;
+            font-variant-numeric: tabular-nums;
+        }
+        th, td {
+            text-align: left;
+            padding: 0.52rem 0.6rem;
+            border-bottom: 1px solid #e2e8f0;
+            vertical-align: top;
+        }
+        th {
+            background: #f1f5f9;
+            font-size: 0.74rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.03em;
+            color: #334155;
+        }
+        .num {
+            text-align: right;
+            white-space: nowrap;
+        }
+        .pill-owed { color: #0f766e; font-weight: 700; }
+        .pill-owes { color: #be123c; font-weight: 700; }
+        .pill-settled { color: #64748b; font-weight: 600; }
+        .two-col {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1.1rem;
+        }
+        .sheet-foot {
+            margin-top: 1.75rem;
+            padding-top: 0.8rem;
+            border-top: 1px solid #e2e8f0;
+            font-size: 0.76rem;
+            color: #64748b;
+            display: flex;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+        }
+        @media (max-width: 680px) {
+            .sheet { padding: 1.35rem 1.1rem; }
+            .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+            .two-col { grid-template-columns: 1fr; }
+            .head-right { text-align: left; }
+        }
+        @media print {
+            body {
+                background: #ffffff;
+                padding: 0;
+            }
+            .toolbar { display: none !important; }
+            .sheet {
+                box-shadow: none;
+                border-radius: 0;
+                max-width: 100%;
+                padding: 0.5cm 0.6cm;
+            }
+            tr, .kpi-box { break-inside: avoid; }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="toolbar">
+        <a class="tool-btn" href="/trips/{{ trip.id }}">&larr; Back to Trip</a>
+        <div class="toolbar-group">
+            <a class="tool-btn" href="/trips/{{ trip.id }}/export.csv">Export CSV</a>
+            <button type="button" class="tool-btn tool-btn-primary" onclick="window.print()">Print / Save PDF</button>
+        </div>
+    </div>
+
+    <main class="sheet">
+        <header class="sheet-head">
+            <div>
+                <p class="brand">RoamLedger · Trip Expense Summary</p>
+                <h1>{{ trip.title }}</h1>
+                <p class="meta">{{ date_range }} &bull; Base Currency: {{ trip.base_currency|upper }}</p>
+            </div>
+            <div class="head-right">
+                <div>Generated {{ generated_on }}</div>
+                <div>{{ member_rows|length }} member{{ '' if member_rows|length == 1 else 's' }} &bull; {{ expense_rows|length }} expense{{ '' if expense_rows|length == 1 else 's' }}</div>
+            </div>
+        </header>
+
+        <section class="kpi-grid">
+            <div class="kpi-box">
+                <p class="kpi-label">Total Spent</p>
+                <p class="kpi-val">{{ total_spent }}</p>
+            </div>
+            <div class="kpi-box">
+                <p class="kpi-label">Budget</p>
+                <p class="kpi-val">{{ budget_display }}</p>
+            </div>
+            <div class="kpi-box">
+                <p class="kpi-label">Budget Left</p>
+                <p class="kpi-val">{{ budget_left }}</p>
+            </div>
+            <div class="kpi-box">
+                <p class="kpi-label">Daily Avg</p>
+                <p class="kpi-val">{{ daily_avg }}</p>
+            </div>
+        </section>
+
+        <div class="two-col">
+            <section>
+                <h2>Member Balances</h2>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Member</th>
+                            <th class="num">Paid</th>
+                            <th class="num">Share</th>
+                            <th class="num">Net</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for m in member_rows %}
+                        <tr>
+                            <td>{{ m.name }}</td>
+                            <td class="num">{{ m.paid }}</td>
+                            <td class="num">{{ m.share }}</td>
+                            <td class="num {{ 'pill-owed' if m.status == 'Owed' else ('pill-owes' if m.status == 'Owes' else 'pill-settled') }}">
+                                {{ m.net_sign }}{{ m.net }}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </section>
+
+            <section>
+                <h2>Category Breakdown</h2>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Category</th>
+                            <th class="num">Amount</th>
+                            <th class="num">%</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for c in category_rows %}
+                        <tr>
+                            <td>{{ c.name }}</td>
+                            <td class="num">{{ c.amount }}</td>
+                            <td class="num">{{ c.pct }}</td>
+                        </tr>
+                        {% else %}
+                        <tr><td colspan="3">No expenses recorded.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </section>
+        </div>
+
+        <section>
+            <h2>Suggested Simplified Settlements</h2>
+            <table>
+                <thead>
+                    <tr>
+                        <th>From</th>
+                        <th>To</th>
+                        <th class="num">Amount</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for t in transfer_rows %}
+                    <tr>
+                        <td>{{ t.from_name }}</td>
+                        <td>{{ t.to_name }}</td>
+                        <td class="num"><strong>{{ t.amount }}</strong></td>
+                    </tr>
+                    {% else %}
+                    <tr><td colspan="3">All settled up — no pending transfers.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </section>
+
+        <section>
+            <h2>Itemized Expense Ledger</h2>
+            <table>
+                <thead>
+                    <tr>
+                        <th>Date</th>
+                        <th>Title</th>
+                        <th>Category</th>
+                        <th>Paid By</th>
+                        <th>Split</th>
+                        <th class="num">Original</th>
+                        <th class="num">Base ({{ trip.base_currency|upper }})</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for e in expense_rows %}
+                    <tr>
+                        <td style="white-space:nowrap;">{{ e.date }}</td>
+                        <td>{{ e.title }}</td>
+                        <td>{{ e.category }}</td>
+                        <td>{{ e.payer }}</td>
+                        <td>{{ e.split }}</td>
+                        <td class="num">{{ e.amount_orig }}</td>
+                        <td class="num"><strong>{{ e.amount_base }}</strong></td>
+                    </tr>
+                    {% else %}
+                    <tr><td colspan="7">No expenses logged yet.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </section>
+
+        <footer class="sheet-foot">
+            <span>RoamLedger — Multi-currency group travel ledger</span>
+            <span>Trip #{{ trip.id }} &bull; {{ date_range }}</span>
+        </footer>
+    </main>
+</body>
+
+</html>

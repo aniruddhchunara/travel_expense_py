@@ -1,0 +1,221 @@
+<!doctype html>
+<html lang="en" data-theme="{{ 'light' if request.cookies.get('rl_theme') == 'light' else 'dark' }}">
+
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{{ status_code }} — {{ heading }} | RoamLedger</title>
+    <link rel="icon" type="image/png" href="/static/favicon.png?v=1" />
+    <link rel="apple-touch-icon" href="/static/apple-touch-icon.png?v=1" />
+    <link rel="manifest" href="/manifest.json" />
+    <meta name="theme-color" content="#000000" />
+    <script src="/static/theme.js?v=1"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@600;700;800&family=Roboto:wght@400;500;700&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="/static/theme.css?v=5" />
+    <style>
+        *, *::before, *::after { box-sizing: border-box; }
+        html, body { height: 100%; margin: 0; background: #000000; }
+        body {
+            min-height: 100vh;
+            font-family: "Roboto", system-ui, -apple-system, sans-serif;
+            color: #f8fafc;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 1.5rem 1rem;
+            background:
+                radial-gradient(ellipse 70% 45% at 15% -5%, rgba(20, 184, 166, 0.28), transparent 60%),
+                radial-gradient(ellipse 55% 42% at 90% 10%, rgba(99, 102, 241, 0.24), transparent 58%),
+                radial-gradient(ellipse 65% 48% at 50% 105%, rgba(16, 185, 129, 0.2), transparent 65%),
+                #000000;
+            background-attachment: fixed;
+        }
+        .card {
+            width: 100%;
+            max-width: 460px;
+            background: rgba(14, 16, 22, 0.72);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            border-radius: 22px;
+            padding: 2.2rem 1.75rem 1.9rem;
+            text-align: center;
+            backdrop-filter: blur(20px) saturate(145%);
+            -webkit-backdrop-filter: blur(20px) saturate(145%);
+            box-shadow: 0 24px 60px rgba(0, 0, 0, 0.58), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+        }
+        .brand {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.55rem;
+            font-family: "Figtree", "Roboto", sans-serif;
+            font-weight: 800;
+            font-size: 1.05rem;
+            color: #2dd4bf;
+            text-decoration: none;
+            margin-bottom: 1.4rem;
+        }
+        .globe {
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            background: #0d9488 url("/static/logo.png?v=1") repeat-x 0 0 / auto 100%;
+            box-shadow: inset -5px -2px 8px rgba(0, 0, 0, 0.65), 0 0 10px rgba(45, 212, 191, 0.35);
+            animation: spinGlobe 12s linear infinite;
+            flex-shrink: 0;
+        }
+        @keyframes spinGlobe {
+            from { background-position: 0 0; }
+            to { background-position: 48px 0; }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            .globe { animation: none; }
+        }
+        .code-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.45rem;
+            padding: 0.32rem 0.85rem;
+            border-radius: 999px;
+            font-family: "Figtree", "Roboto", sans-serif;
+            font-size: 0.82rem;
+            font-weight: 700;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            margin-bottom: 1rem;
+        }
+        .badge-teal {
+            color: #99f6e4;
+            background: rgba(20, 184, 166, 0.14);
+            border: 1px solid rgba(45, 212, 191, 0.38);
+        }
+        .badge-amber {
+            color: #fde68a;
+            background: rgba(245, 158, 11, 0.14);
+            border: 1px solid rgba(251, 191, 36, 0.4);
+        }
+        .badge-rose {
+            color: #fecdd3;
+            background: rgba(244, 63, 94, 0.16);
+            border: 1px solid rgba(251, 113, 133, 0.42);
+        }
+        .status-num {
+            font-family: "Figtree", "Roboto", sans-serif;
+            font-size: 3.8rem;
+            line-height: 1;
+            font-weight: 800;
+            letter-spacing: -0.04em;
+            margin: 0 0 0.65rem;
+            background: linear-gradient(135deg, #f8fafc 15%, #99f6e4 85%);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+        }
+        .status-num.warn {
+            background: linear-gradient(135deg, #f8fafc 15%, #fde68a 85%);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+        }
+        .status-num.danger {
+            background: linear-gradient(135deg, #f8fafc 15%, #fda4af 85%);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+        }
+        h1 {
+            font-family: "Figtree", "Roboto", sans-serif;
+            margin: 0 0 0.55rem;
+            font-size: 1.4rem;
+            font-weight: 800;
+            letter-spacing: -0.02em;
+            color: #f8fafc;
+        }
+        .message {
+            margin: 0 0 1.6rem;
+            font-size: 0.94rem;
+            line-height: 1.55;
+            color: #9ca3af;
+        }
+        .actions {
+            display: flex;
+            flex-direction: column;
+            gap: 0.65rem;
+        }
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 100%;
+            text-decoration: none;
+            border: 0;
+            border-radius: 12px;
+            padding: 0.78rem 1.2rem;
+            font: inherit;
+            font-size: 0.94rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: transform 0.14s ease, filter 0.14s ease, background 0.14s ease;
+        }
+        .btn:hover { transform: translateY(-1px); filter: brightness(1.06); }
+        .btn:active { transform: translateY(0); }
+        .btn-primary {
+            color: #032026;
+            background: linear-gradient(135deg, #2dd4bf, #0f766e);
+            box-shadow: 0 8px 24px rgba(20, 184, 166, 0.32);
+        }
+        .btn-ghost {
+            color: #f8fafc;
+            background: rgba(255, 255, 255, 0.06);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+        }
+        .btn-ghost:hover {
+            background: rgba(255, 255, 255, 0.1);
+        }
+        .row-secondary {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 0.6rem;
+        }
+        @media (max-width: 400px) {
+            .row-secondary { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+
+<body>
+    <main class="card" role="main">
+        <a class="brand" href="/">
+            <span class="globe" aria-hidden="true"></span>
+            <span>RoamLedger</span>
+        </a>
+
+        <div>
+            <span class="code-badge {{ badge_class }}">{{ badge_label }}</span>
+        </div>
+        <p class="status-num {{ num_class }}" aria-hidden="true">{{ status_code }}</p>
+        <h1>{{ heading }}</h1>
+        <p class="message">{{ message }}</p>
+
+        <div class="actions">
+            {% if status_code == 401 %}
+            <a class="btn btn-primary" href="{{ login_url }}">Sign In to Continue</a>
+            <div class="row-secondary">
+                <a class="btn btn-ghost" href="/trips">My Trips</a>
+                <a class="btn btn-ghost" href="/">Back to Home</a>
+            </div>
+            {% elif status_code == 403 %}
+            <a class="btn btn-primary" href="/trips">Back to My Trips</a>
+            <div class="row-secondary">
+                <a class="btn btn-ghost" href="{{ login_url }}">Switch Account</a>
+                <a class="btn btn-ghost" href="/">Back to Home</a>
+            </div>
+            {% else %}
+            <a class="btn btn-primary" href="/trips">Back to My Trips</a>
+            <a class="btn btn-ghost" href="/">Back to Home</a>
+            {% endif %}
+        </div>
+    </main>
+</body>
+
+</html>
