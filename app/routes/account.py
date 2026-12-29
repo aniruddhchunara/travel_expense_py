@@ -4,16 +4,16 @@ import re
 import uuid
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, UploadFile
-from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse
+from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Response
 from fastapi.templating import Jinja2Templates
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from app.config import get_settings
 from app.core.security import SESSION_COOKIE, hash_password, verify_password
 from app.database import get_db
 from app.models import Expense, ExpenseSplit, Settlement, TripMember, User
 from app.routes.auth import get_current_user, normalize_theme, set_theme_cookie
+from app.services.storage import MAX_BYTES as STORAGE_MAX_BYTES, delete_key, read_bytes, save_bytes
 
 router = APIRouter(prefix="/account", tags=["account"])
 templates = Jinja2Templates(directory="app/templates")
@@ -23,24 +23,19 @@ ALLOWED_AVATAR_TYPES = {
     "image/png": ".png",
     "image/webp": ".webp",
 }
-MAX_AVATAR_BYTES = 5 * 1024 * 1024  # 5 MB
+MAX_AVATAR_BYTES = STORAGE_MAX_BYTES
 CURRENCY_OPTIONS = ["INR", "USD", "EUR", "GBP", "AED", "SGD", "THB", "JPY"]
 _UPI_RE = re.compile(r"^[a-zA-Z0-9.\-_]{2,64}@[a-zA-Z]{2,32}$")
 
 
-def _avatar_dir() -> Path:
-    path = Path(get_settings().upload_dir) / "avatars"
-    path.mkdir(parents=True, exist_ok=True)
-    return path
+def _avatar_storage_key(key: str) -> str:
+    return f"avatars/{key.lstrip('/')}"
 
 
 def _delete_avatar_file(key: str | None) -> None:
     if not key:
         return
-    root = _avatar_dir().resolve()
-    target = (root / key).resolve()
-    if target.is_relative_to(root) and target.is_file():
-        target.unlink(missing_ok=True)
+    delete_key(_avatar_storage_key(key))
 
 
 def _render_account(
@@ -226,9 +221,8 @@ async def upload_avatar(
             status_code=400,
         )
 
-    avatar_root = _avatar_dir()
     new_key = f"user_{current_user.id}_{uuid.uuid4().hex}{ext}"
-    (avatar_root / new_key).write_bytes(payload)
+    save_bytes(_avatar_storage_key(new_key), payload, avatar.content_type or "application/octet-stream")
 
     old_key = current_user.avatar_key
     current_user.avatar_key = new_key
@@ -255,20 +249,20 @@ def remove_avatar(
 
 
 @router.get("/avatar/{user_id}")
-def get_avatar(user_id: int, db: Session = Depends(get_db)) -> FileResponse:
+def get_avatar(user_id: int, db: Session = Depends(get_db)) -> Response:
     user = db.get(User, user_id)
     if user is None or not user.avatar_key:
         raise HTTPException(status_code=404, detail="Avatar not found")
 
-    root = _avatar_dir().resolve()
-    target = (root / user.avatar_key).resolve()
-    if not target.is_relative_to(root) or not target.is_file():
+    data = read_bytes(_avatar_storage_key(user.avatar_key))
+    if data is None:
         raise HTTPException(status_code=404, detail="Avatar file missing")
 
     media_map = {".jpg": "image/jpeg", ".png": "image/png", ".webp": "image/webp"}
-    return FileResponse(
-        path=target,
-        media_type=media_map.get(target.suffix.lower(), "application/octet-stream"),
+    suffix = Path(user.avatar_key).suffix.lower()
+    return Response(
+        content=data,
+        media_type=media_map.get(suffix, "application/octet-stream"),
         headers={"Cache-Control": "public, max-age=300"},
     )
 
