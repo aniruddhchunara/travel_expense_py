@@ -212,3 +212,16 @@ def test_login_validation_email_and_password(client) -> None:
     page = client.get("/auth/login")
     assert page.status_code == 200
     assert 'name="confirm_password"' in page.text
+
+
+def test_logged_in_user_skips_login_page(client, auth_headers_or_cookies) -> None:
+    client.cookies.update(auth_headers_or_cookies["cookies"])
+
+    r_login = client.get("/auth/login", follow_redirects=False)
+    assert r_login.status_code == 303
+    assert r_login.headers["location"] == "/trips"
+
+    r_intro = client.get("/")
+    assert r_intro.status_code == 200
+    assert 'href="/auth/login"' not in r_intro.text
+    assert 'href="/trips"' in r_intro.text

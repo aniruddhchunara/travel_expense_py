@@ -3,7 +3,7 @@ import random
 from urllib.parse import quote
 
 from pathlib import Path
-from fastapi import FastAPI, Request
+from fastapi import Depends, FastAPI, Request
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
@@ -11,6 +11,7 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.config import get_settings, validate_production_settings
 from app.core.telemetry import record_server_error
+from app.models import User
 from app.routes import account, admin, auth, expenses, fx, receipts, settlements, trips
 
 logger = logging.getLogger(__name__)
@@ -214,11 +215,14 @@ TRAVEL_QUOTES = [
 
 
 @app.get("/", response_class=HTMLResponse)
-def intro_page(request: Request) -> HTMLResponse:
+def intro_page(
+    request: Request,
+    current_user: User | None = Depends(auth.get_current_user),
+) -> HTMLResponse:
     quote = random.choice(TRAVEL_QUOTES)
     wonder = random.choice(SEVEN_WONDERS)
     return templates.TemplateResponse(
         request=request,
         name="intro.html",
-        context={"quote": quote, "wonder": wonder},
+        context={"quote": quote, "wonder": wonder, "current_user": current_user},
     )

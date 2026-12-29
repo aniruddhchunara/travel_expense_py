@@ -365,8 +365,14 @@
         </section>
 
         <div class="actions">
+            {% if current_user %}
+            {% set is_admin_user = (current_user.role or '') == 'super_admin' %}
+            <a href="{{ '/admin' if is_admin_user else '/trips' }}" class="btn btn-primary">{{ 'Open Admin Panel' if is_admin_user else 'Open My Trips' }}</a>
+            <a href="/account" class="btn btn-secondary">My Account</a>
+            {% else %}
             <a href="/auth/login" class="btn btn-primary">Start Tracking Trips</a>
             <a href="/trips" class="btn btn-secondary">Open My Trips</a>
+            {% endif %}
         </div>
     </main>
 

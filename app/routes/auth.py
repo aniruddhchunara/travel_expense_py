@@ -124,16 +124,25 @@ def _issue_session_redirect(
     return response
 
 
-@router.get("/login", response_class=HTMLResponse)
-def login_page(request: Request, next: str | None = None, reset: str | None = None) -> HTMLResponse:
+@router.get("/login", response_model=None)
+def login_page(
+    request: Request,
+    next: str | None = None,
+    reset: str | None = None,
+    mode: str | None = None,
+    current_user: User | None = Depends(get_current_user),
+) -> Response:
     safe_next = _safe_next_url(next) if next else ""
+    if current_user is not None and reset != "1" and (mode or "").lower() != "register":
+        default_dest = "/admin" if (current_user.role or "").strip() == "super_admin" else "/trips"
+        return RedirectResponse(url=safe_next or default_dest, status_code=303)
     notice = "Password updated! Please sign in with your new password." if reset == "1" else None
     return templates.TemplateResponse(
         request=request,
         name="login.html",
         context={
             "title": "Sign In",
-            "mode": "login",
+            "mode": "register" if (mode or "").lower() == "register" else "login",
             "next_url": safe_next,
             "notice": notice,
         },
