@@ -885,6 +885,7 @@
                             class="auth-input"
                             type="email"
                             name="email"
+                            maxlength="254"
                             autocomplete="email"
                             placeholder="you@example.com"
                             required
@@ -899,6 +900,7 @@
                                 class="auth-input has-toggle"
                                 type="password"
                                 name="password"
+                                maxlength="128"
                                 autocomplete="current-password"
                                 placeholder="Enter your password"
                                 data-pw-field
@@ -956,6 +958,8 @@
                             class="auth-input"
                             type="text"
                             name="full_name"
+                            minlength="2"
+                            maxlength="120"
                             autocomplete="name"
                             placeholder="Aarav Sharma"
                             required
@@ -969,6 +973,7 @@
                             class="auth-input"
                             type="email"
                             name="email"
+                            maxlength="254"
                             autocomplete="email"
                             placeholder="you@example.com"
                             required
@@ -985,7 +990,9 @@
                                 name="password"
                                 autocomplete="new-password"
                                 minlength="8"
+                                maxlength="128"
                                 placeholder="At least 8 characters"
+                                aria-describedby="reg-pw-hint"
                                 data-pw-field
                                 required
                             />
@@ -996,6 +1003,32 @@
                                 </svg>
                             </button>
                         </div>
+                        <span id="reg-pw-hint" class="auth-hint">Minimum 8 characters (letters + numbers recommended)</span>
+                    </div>
+
+                    <div class="auth-field">
+                        <label class="auth-label" for="reg-confirm-password">Confirm password</label>
+                        <div class="input-wrap">
+                            <input
+                                id="reg-confirm-password"
+                                class="auth-input has-toggle"
+                                type="password"
+                                name="confirm_password"
+                                autocomplete="new-password"
+                                minlength="8"
+                                maxlength="128"
+                                placeholder="Re-enter your password"
+                                data-pw-field
+                                required
+                            />
+                            <button type="button" class="pw-toggle" aria-label="Show password" data-pw-toggle="reg-confirm-password">
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                    <path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"></path>
+                                    <circle cx="12" cy="12" r="3"></circle>
+                                </svg>
+                            </button>
+                        </div>
+                        <span id="reg-confirm-hint" class="auth-hint" aria-live="polite"></span>
                     </div>
 
                     <div class="auth-field">
@@ -1025,23 +1058,6 @@
                         </datalist>
                         <span id="currency-hint" class="auth-hint">3-letter ISO code (default: INR)</span>
                     </div>
-
-                    {% if require_totp %}
-                    <div class="auth-field">
-                        <label class="auth-label" for="login-totp">Authenticator code (6 digits)</label>
-                        <input
-                            id="login-totp"
-                            class="auth-input"
-                            type="text"
-                            name="totp_code"
-                            inputmode="numeric"
-                            maxlength="6"
-                            autocomplete="one-time-code"
-                            placeholder="123456"
-                            required
-                        />
-                    </div>
-                    {% endif %}
 
                     <button class="auth-submit" type="submit" data-loading-text="Creating account...">Create Account</button>
                 </form>
@@ -1111,9 +1127,118 @@
                 });
             });
 
-            // Submit button loading feedback
+            // Live validation for Login & Signup forms
+            const emailRe = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+            const alertBox = document.querySelector(".auth-alert");
+            const alertText = alertBox ? alertBox.querySelector("span") : null;
+            const regName = document.getElementById("reg-name");
+            const regEmail = document.getElementById("reg-email");
+            const regPw = document.getElementById("reg-password");
+            const regConfirm = document.getElementById("reg-confirm-password");
+            const regPwHint = document.getElementById("reg-pw-hint");
+            const regConfirmHint = document.getElementById("reg-confirm-hint");
+            const regCurrency = document.getElementById("reg-currency");
+
+            function showClientError(msg) {
+                if (alertBox && alertText) {
+                    alertText.textContent = msg;
+                    alertBox.hidden = false;
+                }
+            }
+
+            function hideClientError() {
+                if (alertBox) alertBox.hidden = true;
+            }
+
+            if (regCurrency) {
+                regCurrency.addEventListener("input", () => {
+                    regCurrency.value = regCurrency.value.toUpperCase().replace(/[^A-Z]/g, "").slice(0, 3);
+                });
+            }
+
+            function syncPasswordHints() {
+                if (regPw && regPwHint) {
+                    const val = regPw.value;
+                    if (!val) {
+                        regPwHint.textContent = "Minimum 8 characters (letters + numbers recommended)";
+                        regPwHint.style.color = "";
+                    } else if (val.length < 8) {
+                        regPwHint.textContent = `${8 - val.length} more character${8 - val.length === 1 ? "" : "s"} needed`;
+                        regPwHint.style.color = "var(--danger)";
+                    } else if (/[A-Za-z]/.test(val) && /\d/.test(val)) {
+                        regPwHint.textContent = "Strong password ✓";
+                        regPwHint.style.color = "var(--text)";
+                    } else {
+                        regPwHint.textContent = "Good length — adding a number makes it stronger";
+                        regPwHint.style.color = "var(--muted)";
+                    }
+                }
+                if (regConfirm && regConfirmHint && regPw) {
+                    if (!regConfirm.value) {
+                        regConfirm.setCustomValidity("");
+                        regConfirmHint.textContent = "";
+                        regConfirmHint.style.color = "";
+                    } else if (regConfirm.value !== regPw.value) {
+                        regConfirm.setCustomValidity("Passwords do not match.");
+                        regConfirmHint.textContent = "Passwords do not match";
+                        regConfirmHint.style.color = "var(--danger)";
+                    } else {
+                        regConfirm.setCustomValidity("");
+                        regConfirmHint.textContent = "Passwords match ✓";
+                        regConfirmHint.style.color = "var(--text)";
+                    }
+                }
+            }
+
+            if (regPw) regPw.addEventListener("input", syncPasswordHints);
+            if (regConfirm) regConfirm.addEventListener("input", syncPasswordHints);
+
+            // Submit validation + button loading feedback
             document.querySelectorAll(".auth-form").forEach((form) => {
-                form.addEventListener("submit", () => {
+                form.addEventListener("submit", (e) => {
+                    hideClientError();
+                    const isRegister = Boolean(form.closest("#panel-register"));
+                    const emailEl = form.querySelector('input[type="email"]');
+                    if (emailEl && !emailRe.test(emailEl.value.trim())) {
+                        e.preventDefault();
+                        showClientError("Please enter a valid email address.");
+                        emailEl.focus();
+                        return;
+                    }
+                    if (isRegister) {
+                        if (regName && regName.value.trim().length < 2) {
+                            e.preventDefault();
+                            showClientError("Full name must be at least 2 characters.");
+                            regName.focus();
+                            return;
+                        }
+                        if (regPw && regPw.value.length < 8) {
+                            e.preventDefault();
+                            showClientError("Password must be at least 8 characters.");
+                            regPw.focus();
+                            return;
+                        }
+                        if (regConfirm && regPw && regConfirm.value !== regPw.value) {
+                            e.preventDefault();
+                            showClientError("Passwords do not match.");
+                            regConfirm.focus();
+                            return;
+                        }
+                        if (regCurrency && !/^[A-Z]{3}$/.test(regCurrency.value.trim().toUpperCase())) {
+                            e.preventDefault();
+                            showClientError("Home currency must be a 3-letter ISO code (e.g. INR).");
+                            regCurrency.focus();
+                            return;
+                        }
+                    } else {
+                        const pwEl = form.querySelector('input[name="password"]');
+                        if (pwEl && !pwEl.value.trim()) {
+                            e.preventDefault();
+                            showClientError("Password is required.");
+                            pwEl.focus();
+                            return;
+                        }
+                    }
                     const btn = form.querySelector(".auth-submit");
                     if (btn && btn.dataset.loadingText) {
                         btn.disabled = true;

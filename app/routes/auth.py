@@ -1,4 +1,5 @@
 import hmac
+import re
 
 from fastapi import APIRouter, Cookie, Depends, Form, HTTPException, Request
 from fastapi.responses import HTMLResponse, RedirectResponse, Response
@@ -31,6 +32,9 @@ templates = Jinja2Templates(directory="app/templates")
 THEME_COOKIE = "rl_theme"
 THEME_MAX_AGE_SECONDS = 365 * 24 * 60 * 60
 ALLOWED_THEMES = {"dark", "light"}
+
+
+_EMAIL_RE = re.compile(r"^[^\s@]+@[^\s@]+\.[^\s@]{2,}$")
 
 
 def normalize_theme(raw: str | None) -> str:
@@ -142,6 +146,7 @@ def register(
     email: str = Form(...),
     full_name: str = Form(...),
     password: str = Form(...),
+    confirm_password: str | None = Form(default=None),
     home_currency: str = Form("INR"),
     next: str = Form(""),
     db: Session = Depends(get_db),
@@ -162,16 +167,22 @@ def register(
     clean_name = full_name.strip()
     currency = home_currency.strip().upper()
 
-    if not normalized or "@" not in normalized or "." not in normalized.split("@")[-1]:
+    if not normalized or len(normalized) > 254 or not _EMAIL_RE.match(normalized):
         return _render_login_error(request, "Please enter a valid email address.", mode="register", status_code=400, next_url=safe_next)
     if not clean_name:
         return _render_login_error(request, "Full name is required.", mode="register", status_code=400, next_url=safe_next)
+    if len(clean_name) < 2:
+        return _render_login_error(request, "Full name must be at least 2 characters.", mode="register", status_code=400, next_url=safe_next)
     if len(clean_name) > 120:
         return _render_login_error(request, "Full name must be 120 characters or fewer.", mode="register", status_code=400, next_url=safe_next)
     if len(currency) != 3 or not currency.isalpha():
         return _render_login_error(request, "Home currency must be a 3-letter ISO code.", mode="register", status_code=400, next_url=safe_next)
     if len(password) < 8:
         return _render_login_error(request, "Password must be at least 8 characters.", mode="register", status_code=400, next_url=safe_next)
+    if len(password) > 128:
+        return _render_login_error(request, "Password must be 128 characters or fewer.", mode="register", status_code=400, next_url=safe_next)
+    if confirm_password is not None and password != confirm_password:
+        return _render_login_error(request, "Passwords do not match.", mode="register", status_code=400, next_url=safe_next)
 
     existing = db.execute(select(User).where(User.email == normalized)).scalar_one_or_none()
     if existing is not None:
@@ -226,6 +237,22 @@ def login(
         resp.headers["Retry-After"] = str(retry_after)
         return resp
     normalized = email.strip().lower()
+    if not normalized or len(normalized) > 254 or not _EMAIL_RE.match(normalized):
+        return _render_login_error(
+            request,
+            "Please enter a valid email address.",
+            mode="login",
+            status_code=400,
+            next_url=safe_next,
+        )
+    if not password or not password.strip():
+        return _render_login_error(
+            request,
+            "Password is required.",
+            mode="login",
+            status_code=400,
+            next_url=safe_next,
+        )
     user = db.execute(select(User).where(User.email == normalized)).scalar_one_or_none()
     if user is None or not user.password_hash or not verify_password(password, user.password_hash):
         return _render_login_error(
@@ -341,6 +368,16 @@ def forgot_password_submit(
         return resp
 
     normalized = email.strip().lower()
+    if not normalized or len(normalized) > 254 or not _EMAIL_RE.match(normalized):
+        return templates.TemplateResponse(
+            request=request,
+            name="forgot_password.html",
+            context={
+                "title": "Forgot Password",
+                "error": "Please enter a valid email address.",
+            },
+            status_code=400,
+        )
     user = db.execute(select(User).where(User.email == normalized)).scalar_one_or_none()
     dev_reset_url = None
     if user is not None:

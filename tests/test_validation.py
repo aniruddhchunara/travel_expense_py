@@ -154,3 +154,61 @@ def test_register_validation_email_and_currency(client) -> None:
     )
     assert r_cur.status_code == 400
     assert "currency" in r_cur.text.lower()
+
+    r_short_name = client.post(
+        "/auth/register",
+        data={
+            "email": "valid-u2@example.com",
+            "full_name": "A",
+            "password": "password123",
+            "home_currency": "INR",
+        },
+    )
+    assert r_short_name.status_code == 400
+    assert "at least 2" in r_short_name.text.lower()
+
+    r_mismatch = client.post(
+        "/auth/register",
+        data={
+            "email": "valid-u3@example.com",
+            "full_name": "Valid User",
+            "password": "password123",
+            "confirm_password": "different123",
+            "home_currency": "INR",
+        },
+    )
+    assert r_mismatch.status_code == 400
+    assert "do not match" in r_mismatch.text.lower()
+
+    r_ok = client.post(
+        "/auth/register",
+        data={
+            "email": "valid-u3@example.com",
+            "full_name": "Valid User",
+            "password": "password123",
+            "confirm_password": "password123",
+            "home_currency": "INR",
+        },
+        follow_redirects=False,
+    )
+    assert r_ok.status_code == 303
+
+
+def test_login_validation_email_and_password(client) -> None:
+    r_bad_email = client.post(
+        "/auth/login",
+        data={"email": "not-an-email", "password": "password123"},
+    )
+    assert r_bad_email.status_code == 400
+    assert "valid email" in r_bad_email.text.lower()
+
+    r_blank_pw = client.post(
+        "/auth/login",
+        data={"email": "user@example.com", "password": "   "},
+    )
+    assert r_blank_pw.status_code == 400
+    assert "required" in r_blank_pw.text.lower()
+
+    page = client.get("/auth/login")
+    assert page.status_code == 200
+    assert 'name="confirm_password"' in page.text
