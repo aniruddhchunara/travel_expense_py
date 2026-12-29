@@ -6,9 +6,9 @@ from fastapi.templating import Jinja2Templates
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.config import get_settings
-from app.core.rate_limit import check_rate_limit
-from app.core.security import (
+from backend.config import get_settings
+from backend.core.rate_limit import check_rate_limit
+from backend.core.security import (
     ADMIN_SESSION_MAX_AGE_SECONDS,
     SESSION_COOKIE,
     SESSION_MAX_AGE_SECONDS,
@@ -20,13 +20,13 @@ from app.core.security import (
     read_session_user_id,
     verify_password,
 )
-from app.core.totp import verify_totp_code
-from app.database import get_db
-from app.models import User
-from app.services.email import send_password_changed_email, send_password_reset_email
+from backend.core.totp import verify_totp_code
+from backend.database import get_db
+from backend.models import User
+from backend.services.email import send_password_changed_email, send_password_reset_email
 
 router = APIRouter(prefix="/auth", tags=["auth"])
-templates = Jinja2Templates(directory="app/templates")
+templates = Jinja2Templates(directory="frontend/templates")
 
 THEME_COOKIE = "rl_theme"
 THEME_MAX_AGE_SECONDS = 365 * 24 * 60 * 60

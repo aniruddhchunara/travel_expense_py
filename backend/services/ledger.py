@@ -4,9 +4,9 @@ from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from app.models import Expense, ExpenseSplit, SplitType, Trip, TripMember
-from app.services.money import convert_to_base, quantize_fx, quantize_money
-from app.services.splitter import split_equal, split_exact, split_percent
+from backend.models import Expense, ExpenseSplit, SplitType, Trip, TripMember
+from backend.services.money import convert_to_base, quantize_fx, quantize_money
+from backend.services.splitter import split_equal, split_exact, split_percent
 
 
 def create_expense_idempotent(

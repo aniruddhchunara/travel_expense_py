@@ -1,8 +1,8 @@
 from io import BytesIO
 
-from app.config import get_settings
-from app.core.security import verify_password
-from app.models import User
+from backend.config import get_settings
+from backend.core.security import verify_password
+from backend.models import User
 
 
 def test_account_redirects_when_logged_out(client) -> None:
@@ -91,7 +91,7 @@ def test_account_update_profile_and_avatar(client, db_session, auth_headers_or_c
 
 
 def test_member_avatars_render_across_trip_views(client, db_session, auth_headers_or_cookies, trip_and_expense) -> None:
-    from app.models import MemberRole, TripMember
+    from backend.models import MemberRole, TripMember
 
     trip_id, expense_id = trip_and_expense
     owner = db_session.query(User).first()
@@ -131,7 +131,7 @@ def test_member_avatars_render_across_trip_views(client, db_session, auth_header
 
 
 def test_upi_id_validation_and_inr_settlement_links(client, db_session, auth_headers_or_cookies, trip_and_expense) -> None:
-    from app.models import MemberRole, Trip, TripMember
+    from backend.models import MemberRole, Trip, TripMember
 
     trip_id, _ = trip_and_expense
     owner = db_session.query(User).first()
@@ -243,7 +243,7 @@ def test_user_theme_preference_dark_and_light(client, db_session, auth_headers_o
 
 
 def test_intro_portrait_wonder_framing(client, monkeypatch) -> None:
-    import app.main as main_mod
+    import backend.main as main_mod
 
     portrait_christ = next(w for w in main_mod.SEVEN_WONDERS if "christ_redeemer.jpg" in w["image_url"])
     portrait_petra = next(w for w in main_mod.SEVEN_WONDERS if "petra.jpg" in w["image_url"])

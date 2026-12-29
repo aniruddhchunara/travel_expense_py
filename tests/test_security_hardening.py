@@ -1,8 +1,8 @@
 from pathlib import Path
 
-from app.config import get_settings
-from app.core.security import hash_password
-from app.models import User
+from backend.config import get_settings
+from backend.core.security import hash_password
+from backend.models import User
 
 
 def test_requirements_includes_postgres_driver() -> None:

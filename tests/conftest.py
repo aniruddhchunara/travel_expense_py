@@ -7,13 +7,13 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 
-from app.config import get_settings
-from app.core.rate_limit import reset_rate_limits
-from app.core.security import SESSION_COOKIE, create_session_token, hash_password
-from app.core.telemetry import reset_telemetry
-from app.database import Base, get_db
-from app.main import app
-from app.models import Expense, ExpenseSplit, MemberRole, SplitType, Trip, TripMember, User
+from backend.config import get_settings
+from backend.core.rate_limit import reset_rate_limits
+from backend.core.security import SESSION_COOKIE, create_session_token, hash_password
+from backend.core.telemetry import reset_telemetry
+from backend.database import Base, get_db
+from backend.main import app
+from backend.models import Expense, ExpenseSplit, MemberRole, SplitType, Trip, TripMember, User
 
 
 @pytest.fixture(autouse=True)

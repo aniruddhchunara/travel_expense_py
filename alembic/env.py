@@ -9,9 +9,9 @@ from alembic import context
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from app.config import get_settings
-from app.database import Base
-import app.models  # noqa: F401
+from backend.config import get_settings
+from backend.database import Base
+import backend.models  # noqa: F401
 
 # this is the Alembic Config object, which provides
 # access to the values within the .ini file in use.

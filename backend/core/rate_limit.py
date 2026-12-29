@@ -5,7 +5,7 @@ import time
 
 from fastapi import Request
 
-from app.core.telemetry import record_rate_limit
+from backend.core.telemetry import record_rate_limit
 
 
 class _SlidingWindowLimiter:

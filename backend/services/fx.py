@@ -3,8 +3,8 @@ import time
 
 import httpx
 
-from app.config import get_settings
-from app.services.money import quantize_fx
+from backend.config import get_settings
+from backend.services.money import quantize_fx
 
 _CACHE_TTL_SECONDS = 900.0  # 15 minutes
 _FX_CACHE: dict[tuple[str, str], tuple[float, Decimal, str | None]] = {}

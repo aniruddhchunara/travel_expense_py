@@ -13,9 +13,9 @@ if str(ROOT) not in sys.path:
 
 from sqlalchemy import select
 
-from app.core.security import hash_password
-from app.database import SessionLocal
-from app.models import User
+from backend.core.security import hash_password
+from backend.database import SessionLocal
+from backend.models import User
 
 
 def main() -> None:

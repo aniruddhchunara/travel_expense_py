@@ -1,9 +1,9 @@
 from io import BytesIO
 from pathlib import Path
 
-from app.config import get_settings
-from app.core.security import SESSION_COOKIE, create_session_token, hash_password
-from app.models import MemberRole, Receipt, Settlement, TripMember, User
+from backend.config import get_settings
+from backend.core.security import SESSION_COOKIE, create_session_token, hash_password
+from backend.models import MemberRole, Receipt, Settlement, TripMember, User
 
 
 def test_undo_settlement_restores_balance(client, db_session, auth_headers_or_cookies, trip_and_expense) -> None:
@@ -101,7 +101,7 @@ def test_manage_member_role_and_remove_owner_only(client, db_session, auth_heade
     assert db_session.query(TripMember).filter_by(trip_id=trip_id, user_id=guest.id).one_or_none() is None
 
     # Browser POST trying to remove owner/active member redirects with inline banner (no raw JSON screen)
-    from app.models import ExpenseSplit, SplitType
+    from backend.models import ExpenseSplit, SplitType
     active_m = User(email="active-m@example.com", full_name="Active Member", home_currency="INR")
     db_session.add(active_m)
     db_session.flush()

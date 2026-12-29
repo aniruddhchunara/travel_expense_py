@@ -3,7 +3,7 @@ import html
 import logging
 import smtplib
 
-from app.config import get_settings
+from backend.config import get_settings
 
 logger = logging.getLogger(__name__)
 

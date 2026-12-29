@@ -14,23 +14,23 @@ from fastapi.templating import Jinja2Templates
 from sqlalchemy import desc, func, or_, select, text
 from sqlalchemy.orm import Session
 
-from app.config import _WEAK_SECRET_KEYS, get_settings
-from app.core.banner import get_site_banner, set_site_banner
-from app.core.rate_limit import client_ip
-from app.core.security import create_password_reset_token
-from app.core.telemetry import get_telemetry_snapshot
-from app.core.totp import generate_totp_secret, totp_provisioning_uri, verify_totp_code
-from app.database import get_db
-from app.deps import require_super_admin
-from app.models import AdminAuditLog, Expense, Trip, TripMember, User
-from app.services.email import send_password_reset_email
+from backend.config import _WEAK_SECRET_KEYS, get_settings
+from backend.core.banner import get_site_banner, set_site_banner
+from backend.core.rate_limit import client_ip
+from backend.core.security import create_password_reset_token
+from backend.core.telemetry import get_telemetry_snapshot
+from backend.core.totp import generate_totp_secret, totp_provisioning_uri, verify_totp_code
+from backend.database import get_db
+from backend.deps import require_super_admin
+from backend.models import AdminAuditLog, Expense, Trip, TripMember, User
+from backend.services.email import send_password_reset_email
 
 router = APIRouter(
     prefix="/admin",
     tags=["admin"],
     dependencies=[Depends(require_super_admin)],
 )
-templates = Jinja2Templates(directory="app/templates")
+templates = Jinja2Templates(directory="frontend/templates")
 
 _PAGE_SIZE = 20
 _RANGE_DAYS: dict[str, int] = {"7d": 7, "30d": 30, "90d": 90}

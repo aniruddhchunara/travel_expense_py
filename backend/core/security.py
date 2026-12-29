@@ -3,7 +3,7 @@ import hmac
 import secrets
 from itsdangerous import BadSignature, URLSafeTimedSerializer
 
-from app.config import get_settings
+from backend.config import get_settings
 
 settings = get_settings()
 _serializer = URLSafeTimedSerializer(settings.secret_key, salt="roamledger-session")

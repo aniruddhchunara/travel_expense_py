@@ -9,18 +9,18 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
-from app.config import get_settings, validate_production_settings
-from app.core.telemetry import record_server_error
-from app.routes import account, admin, auth, expenses, fx, receipts, settlements, trips
+from backend.config import get_settings, validate_production_settings
+from backend.core.telemetry import record_server_error
+from backend.routes import account, admin, auth, expenses, fx, receipts, settlements, trips
 
 logger = logging.getLogger(__name__)
 
 settings = get_settings()
 validate_production_settings(settings)
 app = FastAPI(title=settings.app_name)
-templates = Jinja2Templates(directory="app/templates")
+templates = Jinja2Templates(directory="frontend/templates")
 
-app.mount("/static", StaticFiles(directory="app/static"), name="static")
+app.mount("/static", StaticFiles(directory="frontend/static"), name="static")
 
 app.include_router(auth.router)
 app.include_router(account.router)
@@ -144,7 +144,7 @@ async def unhandled_exception_handler(request: Request, exc: Exception) -> Respo
 
 @app.get("/favicon.ico", include_in_schema=False)
 def favicon() -> Response:
-    icon_path = Path("app/static/favicon.png")
+    icon_path = Path("frontend/static/favicon.png")
     if icon_path.is_file():
         return FileResponse(
             path=icon_path,
@@ -156,7 +156,7 @@ def favicon() -> Response:
 
 @app.get("/manifest.json", include_in_schema=False)
 def web_manifest() -> Response:
-    p = Path("app/static/manifest.json")
+    p = Path("frontend/static/manifest.json")
     if p.is_file():
         return FileResponse(path=p, media_type="application/manifest+json")
     return Response(status_code=404)
@@ -164,7 +164,7 @@ def web_manifest() -> Response:
 
 @app.get("/sw.js", include_in_schema=False)
 def service_worker() -> Response:
-    p = Path("app/static/sw.js")
+    p = Path("frontend/static/sw.js")
     if p.is_file():
         return FileResponse(
             path=p,

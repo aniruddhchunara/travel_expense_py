@@ -4,8 +4,8 @@ from decimal import Decimal
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 
-from app.database import Base
-from app.models import Expense, MemberRole, Trip, TripMember, User
+from backend.database import Base
+from backend.models import Expense, MemberRole, Trip, TripMember, User
 
 
 def test_create_trip_and_expense_idempotency() -> None:

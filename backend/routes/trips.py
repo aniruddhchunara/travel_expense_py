@@ -11,18 +11,18 @@ from fastapi.templating import Jinja2Templates
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session, selectinload
 
-from app.config import get_settings
-from app.core.banner import get_site_banner
-from app.core.security import create_trip_invite_token, read_trip_invite_token
-from app.database import get_db
-from app.models import Expense, ExpenseSplit, MemberRole, Receipt, SplitType, Trip, TripMember, User
-from app.routes.auth import get_current_user, require_user
-from app.services.email import send_trip_invite_email
-from app.services.settler import calculate_net_balances, simplify_debts
-from app.services.splitter import split_equal
+from backend.config import get_settings
+from backend.core.banner import get_site_banner
+from backend.core.security import create_trip_invite_token, read_trip_invite_token
+from backend.database import get_db
+from backend.models import Expense, ExpenseSplit, MemberRole, Receipt, SplitType, Trip, TripMember, User
+from backend.routes.auth import get_current_user, require_user
+from backend.services.email import send_trip_invite_email
+from backend.services.settler import calculate_net_balances, simplify_debts
+from backend.services.splitter import split_equal
 
 router = APIRouter(prefix="/trips", tags=["trips"])
-templates = Jinja2Templates(directory="app/templates")
+templates = Jinja2Templates(directory="frontend/templates")
 
 _CURRENCY_SYMBOLS = {
     "INR": "₹",

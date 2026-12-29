@@ -1,6 +1,6 @@
 from decimal import Decimal
 
-from app.models import Expense, MemberRole, Trip, TripMember, User
+from backend.models import Expense, MemberRole, Trip, TripMember, User
 
 
 def test_reports_render_donut_and_daily_spend_charts(client, db_session, auth_headers_or_cookies, trip_and_expense) -> None:
@@ -75,7 +75,7 @@ def test_reports_empty_state_without_expenses(client, db_session, auth_headers_o
 
 
 def test_trip_summary_printable_page_and_auth_guard(client, db_session, auth_headers_or_cookies, trip_and_expense) -> None:
-    from app.core.security import SESSION_COOKIE, create_session_token
+    from backend.core.security import SESSION_COOKIE, create_session_token
 
     trip_id, _ = trip_and_expense
     outsider = User(email="sum-out@example.com", full_name="Outsider", home_currency="INR")

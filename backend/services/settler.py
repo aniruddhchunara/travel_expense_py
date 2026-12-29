@@ -1,5 +1,5 @@
 from decimal import Decimal
-from app.services.money import quantize_money
+from backend.services.money import quantize_money
 
 
 def calculate_net_balances(

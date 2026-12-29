@@ -1,8 +1,8 @@
 from fastapi.testclient import TestClient
 
-from app.core.security import SESSION_COOKIE, create_session_token
-from app.main import app
-from app.models import User
+from backend.core.security import SESSION_COOKIE, create_session_token
+from backend.main import app
+from backend.models import User
 
 
 def test_branded_404_page_html(client: TestClient) -> None:

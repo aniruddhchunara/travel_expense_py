@@ -1,9 +1,9 @@
 from unittest.mock import MagicMock, patch
 
-from app.config import get_settings
-from app.core.security import create_password_reset_token
-from app.models import User
-from app.services.email import (
+from backend.config import get_settings
+from backend.core.security import create_password_reset_token
+from backend.models import User
+from backend.services.email import (
     send_password_changed_email,
     send_password_reset_email,
     send_trip_invite_email,
@@ -23,7 +23,7 @@ def _set_smtp(monkeypatch, port: str = "587", use_tls: str = "true") -> None:
 def test_smtp_unconfigured_returns_false(monkeypatch) -> None:
     monkeypatch.setenv("SMTP_HOST", "")
     get_settings.cache_clear()
-    with patch("app.services.email.smtplib.SMTP") as mock_smtp:
+    with patch("backend.services.email.smtplib.SMTP") as mock_smtp:
         assert send_password_reset_email("a@example.com", "https://example.com/reset/abc") is False
         assert send_password_changed_email("a@example.com", "Alice") is False
         assert send_trip_invite_email("a@example.com", "Bob", "Goa", "https://example.com/join") is False
@@ -35,7 +35,7 @@ def test_smtp_starttls_sends_multipart_html_and_text(monkeypatch) -> None:
     mock_conn = MagicMock()
     mock_cm = MagicMock()
     mock_cm.__enter__.return_value = mock_conn
-    with patch("app.services.email.smtplib.SMTP", return_value=mock_cm) as mock_smtp:
+    with patch("backend.services.email.smtplib.SMTP", return_value=mock_cm) as mock_smtp:
         ok = send_trip_invite_email(
             "friend@example.com",
             "<b>Bob</b>",
@@ -61,7 +61,7 @@ def test_smtp_ssl_port_465_uses_smtp_ssl(monkeypatch) -> None:
     mock_conn = MagicMock()
     mock_cm = MagicMock()
     mock_cm.__enter__.return_value = mock_conn
-    with patch("app.services.email.smtplib.SMTP_SSL", return_value=mock_cm) as mock_ssl:
+    with patch("backend.services.email.smtplib.SMTP_SSL", return_value=mock_cm) as mock_ssl:
         ok = send_password_reset_email("u@example.com", "https://example.com/auth/reset/xyz")
     assert ok is True
     mock_ssl.assert_called_once_with("smtp.example.com", 465, timeout=10)
@@ -73,7 +73,7 @@ def test_smtp_ssl_port_465_uses_smtp_ssl(monkeypatch) -> None:
 def test_password_reset_triggers_changed_email(client, db_session, auth_headers_or_cookies) -> None:
     user = db_session.query(User).first()
     token = create_password_reset_token(user.id, user.password_hash)
-    with patch("app.routes.auth.send_password_changed_email") as mock_notify:
+    with patch("backend.routes.auth.send_password_changed_email") as mock_notify:
         resp = client.post(
             f"/auth/reset/{token}",
             data={"new_password": "newpassword123", "confirm_password": "newpassword123"},
@@ -101,7 +101,7 @@ def test_email_trip_invite_route_guards_and_send(
 
     # Configured SMTP sends invite and redirects with notice
     _set_smtp(monkeypatch)
-    with patch("app.routes.trips.send_trip_invite_email", return_value=True) as mock_send:
+    with patch("backend.routes.trips.send_trip_invite_email", return_value=True) as mock_send:
         r_ok = client.post(
             f"/trips/{trip_id}/invite/email",
             data={"invite_email": "pal@example.com"},

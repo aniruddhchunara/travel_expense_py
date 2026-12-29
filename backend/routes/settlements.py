@@ -9,16 +9,16 @@ from fastapi.templating import Jinja2Templates
 from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
 
-from app.database import get_db
-from app.core.banner import get_site_banner
-from app.models import Expense, Settlement, Trip, TripMember, User
-from app.routes.auth import require_user
-from app.routes.trips import _CURRENCY_SYMBOLS, _format_date_range, _format_money, get_authorized_trip
-from app.services.money import quantize_money
-from app.services.settler import calculate_net_balances, simplify_debts
+from backend.database import get_db
+from backend.core.banner import get_site_banner
+from backend.models import Expense, Settlement, Trip, TripMember, User
+from backend.routes.auth import require_user
+from backend.routes.trips import _CURRENCY_SYMBOLS, _format_date_range, _format_money, get_authorized_trip
+from backend.services.money import quantize_money
+from backend.services.settler import calculate_net_balances, simplify_debts
 
 router = APIRouter(prefix="/trips/{trip_id}", tags=["settlements"])
-templates = Jinja2Templates(directory="app/templates")
+templates = Jinja2Templates(directory="frontend/templates")
 
 
 def _initials(name: str) -> str:

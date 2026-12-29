@@ -1,8 +1,8 @@
 import pytest
 from fastapi.testclient import TestClient
 
-from app.config import Settings, validate_production_settings
-from app.main import app
+from backend.config import Settings, validate_production_settings
+from backend.main import app
 
 client = TestClient(app)
 

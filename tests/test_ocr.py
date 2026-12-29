@@ -3,10 +3,10 @@ import json
 
 import httpx
 
-from app.config import get_settings
-from app.core.security import SESSION_COOKIE, create_session_token
-from app.models import User
-from app.services.ocr import parse_receipt_text
+from backend.config import get_settings
+from backend.core.security import SESSION_COOKIE, create_session_token
+from backend.models import User
+from backend.services.ocr import parse_receipt_text
 
 
 def test_parse_receipt_text_extracts_fields() -> None:
