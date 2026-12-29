@@ -8,17 +8,13 @@ from app.config import get_settings
 settings = get_settings()
 db_url = settings.normalized_database_url
 
-is_sqlite = db_url.startswith("sqlite")
-if is_sqlite:
-    connect_args: dict = {"check_same_thread": False}
-    engine_kwargs: dict = {}
-else:
-    connect_args = {}
-    if "supabase" in db_url.lower() and "sslmode=" not in db_url.lower():
-        connect_args["sslmode"] = "require"
-    engine_kwargs = {"pool_pre_ping": True, "pool_recycle": 300}
+connect_args = (
+    {"check_same_thread": False}
+    if db_url.startswith("sqlite")
+    else {}
+)
 
-engine = create_engine(db_url, connect_args=connect_args, future=True, **engine_kwargs)
+engine = create_engine(db_url, connect_args=connect_args, future=True)
 
 # Enforce foreign keys on SQLite connections
 if db_url.startswith("sqlite"):
