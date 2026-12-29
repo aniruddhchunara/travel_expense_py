@@ -12,9 +12,6 @@ class Settings(BaseSettings):
     fx_api_timeout_seconds: float = 5.0
     secret_key: str = "change-me-in-production"
     upload_dir: str = "./uploads"
-    supabase_url: str | None = None
-    supabase_service_key: str | None = None
-    supabase_storage_bucket: str = "travelexpense-uploads"
     public_base_url: str | None = None
     gemini_api_key: str | None = None
     gemini_model: str = "gemini-2.5-flash"
@@ -26,10 +23,6 @@ class Settings(BaseSettings):
     smtp_use_tls: bool = True
 
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
-
-    @property
-    def supabase_storage_enabled(self) -> bool:
-        return bool((self.supabase_url or "").strip() and (self.supabase_service_key or "").strip())
 
     @property
     def ocr_enabled(self) -> bool:

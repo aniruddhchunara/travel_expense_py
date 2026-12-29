@@ -16,7 +16,7 @@ from app.routes.auth import require_user
 from app.routes.trips import compute_budget_status, get_authorized_trip
 from app.services.ledger import create_expense_idempotent, update_expense
 from app.services.settler import calculate_net_balances, simplify_debts
-from app.services.storage import delete_key, save_receipt_file
+from app.services.storage import save_receipt_file
 
 router = APIRouter(prefix="/trips/{trip_id}/expenses", tags=["expenses"])
 templates = Jinja2Templates(directory="app/templates")
@@ -431,8 +431,11 @@ def delete_expense(
         raise HTTPException(status_code=404, detail="Expense not found")
 
     receipts = list(db.execute(select(Receipt).where(Receipt.expense_id == expense.id)).scalars())
+    upload_root = Path(get_settings().upload_dir).resolve()
     for rec in receipts:
-        delete_key(rec.storage_key)
+        target = (upload_root / rec.storage_key).resolve()
+        if target.is_relative_to(upload_root) and target.is_file():
+            target.unlink(missing_ok=True)
         db.delete(rec)
 
     db.delete(expense)

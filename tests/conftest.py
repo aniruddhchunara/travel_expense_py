@@ -21,8 +21,6 @@ def _isolate_external_env(monkeypatch):
     """Keep tests isolated from external keys and rate-limit state."""
     monkeypatch.setenv("GEMINI_API_KEY", "")
     monkeypatch.setenv("SMTP_HOST", "")
-    monkeypatch.setenv("SUPABASE_URL", "")
-    monkeypatch.setenv("SUPABASE_SERVICE_KEY", "")
     reset_rate_limits()
     reset_telemetry()
     get_settings.cache_clear()

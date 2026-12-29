@@ -1,18 +1,18 @@
+from pathlib import Path
 import uuid
-
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, UploadFile
-from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Response
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse
 from fastapi.templating import Jinja2Templates
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.config import get_settings
 from app.core.banner import get_site_banner
 from app.database import get_db
 from app.models import Expense, Receipt, User
 from app.routes.auth import require_user
 from app.routes.trips import _format_date_range, _format_money, get_authorized_trip
 from app.services.ocr import ReceiptOCRUnavailable, parse_receipt_text, scan_receipt_bytes
-from app.services.storage import MAX_BYTES as STORAGE_MAX_BYTES, delete_key, read_bytes, save_bytes
 
 router = APIRouter(tags=["receipts"])
 templates = Jinja2Templates(directory="app/templates")
@@ -23,7 +23,7 @@ ALLOWED_TYPES = {
     "image/webp": ".webp",
     "application/pdf": ".pdf",
 }
-MAX_BYTES = STORAGE_MAX_BYTES
+MAX_BYTES = 5 * 1024 * 1024  # 5 MB
 
 
 @router.post("/trips/{trip_id}/receipts/scan")
@@ -87,8 +87,10 @@ async def upload_receipt(
     if not payload or len(payload) > MAX_BYTES:
         raise HTTPException(status_code=400, detail="Receipt must be between 1 byte and 5 MB")
 
+    upload_root = Path(get_settings().upload_dir)
+    upload_root.mkdir(parents=True, exist_ok=True)
     storage_key = f"trip{trip.id}_exp{expense.id}_{uuid.uuid4().hex}{ext}"
-    save_bytes(storage_key, payload, file.content_type or "application/octet-stream")
+    (upload_root / storage_key).write_bytes(payload)
 
     receipt = Receipt(
         expense_id=expense.id,
@@ -176,7 +178,7 @@ def get_receipt(
     receipt_id: int,
     db: Session = Depends(get_db),
     current_user: User = Depends(require_user),
-) -> Response:
+) -> FileResponse:
     trip = get_authorized_trip(db, trip_id, current_user.id)
     receipt = db.execute(
         select(Receipt)
@@ -186,20 +188,23 @@ def get_receipt(
     if receipt is None:
         raise HTTPException(status_code=404, detail="Receipt not found")
 
-    data = read_bytes(receipt.storage_key)
-    if data is None:
+    upload_root = Path(get_settings().upload_dir).resolve()
+    disk_path = (upload_root / receipt.storage_key).resolve()
+    if not disk_path.is_relative_to(upload_root) or not disk_path.is_file():
         raise HTTPException(status_code=404, detail="Receipt file missing")
 
-    safe_name = (receipt.original_filename or "receipt").replace('"', "").replace("\r", "").replace("\n", "")
-    return Response(
-        content=data,
-        media_type=receipt.content_type or "application/octet-stream",
-        headers={"Content-Disposition": f'inline; filename="{safe_name}"'},
+    return FileResponse(
+        path=disk_path,
+        media_type=receipt.content_type,
+        filename=receipt.original_filename,
     )
 
 
 def _delete_receipt_record(db: Session, receipt: Receipt) -> None:
-    delete_key(receipt.storage_key)
+    upload_root = Path(get_settings().upload_dir).resolve()
+    disk_path = (upload_root / receipt.storage_key).resolve()
+    if disk_path.is_relative_to(upload_root) and disk_path.is_file():
+        disk_path.unlink(missing_ok=True)
     db.delete(receipt)
     db.commit()
 
