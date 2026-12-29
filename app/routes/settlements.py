@@ -455,7 +455,7 @@ def record_settlement(
             from_user_id=from_user_id,
             to_user_id=to_user_id,
             amount_base=amt_q,
-            note=(note or "").strip() or None,
+            note=(note or "").strip()[:240] or None,
         )
     )
     db.commit()

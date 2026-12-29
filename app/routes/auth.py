@@ -160,10 +160,16 @@ def register(
         return resp
     normalized = email.strip().lower()
     clean_name = full_name.strip()
-    currency = home_currency.strip().upper()[:3] or "INR"
+    currency = home_currency.strip().upper()
 
+    if not normalized or "@" not in normalized or "." not in normalized.split("@")[-1]:
+        return _render_login_error(request, "Please enter a valid email address.", mode="register", status_code=400, next_url=safe_next)
     if not clean_name:
         return _render_login_error(request, "Full name is required.", mode="register", status_code=400, next_url=safe_next)
+    if len(clean_name) > 120:
+        return _render_login_error(request, "Full name must be 120 characters or fewer.", mode="register", status_code=400, next_url=safe_next)
+    if len(currency) != 3 or not currency.isalpha():
+        return _render_login_error(request, "Home currency must be a 3-letter ISO code.", mode="register", status_code=400, next_url=safe_next)
     if len(password) < 8:
         return _render_login_error(request, "Password must be at least 8 characters.", mode="register", status_code=400, next_url=safe_next)
 

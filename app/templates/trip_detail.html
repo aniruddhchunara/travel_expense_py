@@ -1533,7 +1533,7 @@
 
                     <div class="qa-field">
                         <label class="qa-label" for="qa-title">Title</label>
-                        <input id="qa-title" class="qa-input" type="text" name="title" placeholder="Seafood dinner, cab, hotel..." required />
+                        <input id="qa-title" class="qa-input" type="text" name="title" maxlength="120" placeholder="Seafood dinner, cab, hotel..." required />
                     </div>
                 </div>
 
@@ -1768,7 +1768,7 @@
             <form id="add-member-form" class="add-member-form" method="post" action="/trips/{{ trip.id }}/members" hidden>
                 <div class="qa-field">
                     <label class="qa-label" for="member-name">Name</label>
-                    <input id="member-name" class="qa-input" type="text" name="full_name" placeholder="Friend's name" required />
+                    <input id="member-name" class="qa-input" type="text" name="full_name" maxlength="120" placeholder="Friend's name" required />
                 </div>
                 <div class="qa-field">
                     <label class="qa-label" for="member-email">Email (optional)</label>
@@ -1820,7 +1820,7 @@
                 <form class="trip-settings-form" method="post" action="/trips/{{ trip.id }}/edit">
                     <div class="qa-field">
                         <label class="qa-label" for="ts-title">Trip title</label>
-                        <input id="ts-title" class="qa-input" type="text" name="title" value="{{ trip.title }}" required />
+                        <input id="ts-title" class="qa-input" type="text" name="title" maxlength="120" value="{{ trip.title }}" required />
                     </div>
                     <div class="qa-field">
                         <label class="qa-label" for="ts-currency">Base currency</label>
@@ -2358,6 +2358,28 @@
         if ("serviceWorker" in navigator) {
             navigator.serviceWorker.register("/sw.js", { scope: "/" }).catch(() => {});
         }
+
+        (function () {
+            const tsStart = document.getElementById("ts-start");
+            const tsEnd = document.getElementById("ts-end");
+            if (!tsStart || !tsEnd) return;
+            function syncTripDates() {
+                if (tsStart.value) {
+                    tsEnd.min = tsStart.value;
+                    if (tsEnd.value && tsEnd.value < tsStart.value) {
+                        tsEnd.setCustomValidity("End date cannot be before start date.");
+                    } else {
+                        tsEnd.setCustomValidity("");
+                    }
+                } else {
+                    tsEnd.removeAttribute("min");
+                    tsEnd.setCustomValidity("");
+                }
+            }
+            tsStart.addEventListener("change", syncTripDates);
+            tsEnd.addEventListener("change", syncTripDates);
+            syncTripDates();
+        })();
     </script>
 </body>
 

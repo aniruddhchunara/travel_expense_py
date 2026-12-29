@@ -54,23 +54,42 @@ def create_expense_idempotent(
     if not member_ids:
         member_ids = [payer_id]
 
+    clean_title = title.strip()
+    if not clean_title:
+        raise ValueError("Title cannot be empty.")
+    if len(clean_title) > 120:
+        raise ValueError("Title must be 120 characters or fewer.")
+
     orig_q = quantize_money(amount_orig)
+    if orig_q <= Decimal("0.00"):
+        raise ValueError("Amount must be greater than zero.")
+
+    curr = (currency_orig or "").strip().upper()
+    if len(curr) != 3 or not curr.isalpha():
+        raise ValueError("Currency must be a 3-letter ISO code.")
+
+    if payer_id not in member_ids:
+        raise ValueError("Selected payer is not a member of this trip.")
+
     fx_q = quantize_fx(fx_rate_to_base)
-    base_q = (
-        orig_q
-        if currency_orig.upper() == trip.base_currency.upper()
-        else convert_to_base(orig_q, fx_q)
-    )
+    if curr == trip.base_currency.upper():
+        fx_final = Decimal("1.00000000")
+        base_q = orig_q
+    else:
+        if fx_q <= Decimal("0"):
+            raise ValueError("Exchange rate must be greater than zero.")
+        fx_final = fx_q
+        base_q = convert_to_base(orig_q, fx_q)
 
     expense = Expense(
         trip_id=trip_id,
         payer_id=payer_id,
-        title=title.strip(),
+        title=clean_title,
         category=category.strip().lower() or "general",
         note=(note or "").strip()[:240] or None,
         amount_orig=orig_q,
-        currency_orig=currency_orig.upper(),
-        fx_rate_to_base=Decimal("1.00000000") if currency_orig.upper() == trip.base_currency.upper() else fx_q,
+        currency_orig=curr,
+        fx_rate_to_base=fx_final,
         amount_base=base_q,
         idempotency_key=idempotency_key,
     )
@@ -151,6 +170,8 @@ def update_expense(
     clean_title = title.strip()
     if not clean_title:
         raise ValueError("Title cannot be empty.")
+    if len(clean_title) > 120:
+        raise ValueError("Title must be 120 characters or fewer.")
 
     orig_q = quantize_money(amount_orig)
     if orig_q <= Decimal("0.00"):
@@ -166,12 +187,16 @@ def update_expense(
     if payer_id not in member_ids:
         raise ValueError("Selected payer is not a member of this trip.")
 
-    curr = currency_orig.strip().upper()
+    curr = (currency_orig or "").strip().upper()
+    if len(curr) != 3 or not curr.isalpha():
+        raise ValueError("Currency must be a 3-letter ISO code.")
     fx_q = quantize_fx(fx_rate_to_base)
     if curr == trip.base_currency.upper():
         fx_final = Decimal("1.00000000")
         base_q = orig_q
     else:
+        if fx_q <= Decimal("0"):
+            raise ValueError("Exchange rate must be greater than zero.")
         fx_final = fx_q
         base_q = convert_to_base(orig_q, fx_q)
 

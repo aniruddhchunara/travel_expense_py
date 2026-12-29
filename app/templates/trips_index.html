@@ -874,7 +874,7 @@
         <div class="drawer-inner">
           <section class="drawer" aria-label="Create new trip">
             <form method="post" action="/trips" class="drawer-grid">
-              <input id="new-trip-title" type="text" name="title" placeholder="Trip title (e.g., Jaipur)" required />
+              <input id="new-trip-title" type="text" name="title" maxlength="120" placeholder="Trip title (e.g., Jaipur)" required />
               <select name="base_currency" aria-label="Base currency">
                 <option value="INR" selected>INR</option>
                 <option value="USD">USD</option>
@@ -882,8 +882,8 @@
                 <option value="GBP">GBP</option>
                 <option value="AED">AED</option>
               </select>
-              <input type="date" name="start_date" required aria-label="Start date" />
-              <input type="date" name="end_date" required aria-label="End date" />
+              <input id="new-trip-start" type="date" name="start_date" required aria-label="Start date" />
+              <input id="new-trip-end" type="date" name="end_date" required aria-label="End date" />
               <input type="number" name="budget_amount" step="0.01" min="0" placeholder="Budget" required />
               <button type="submit" class="btn btn-primary">Create Trip</button>
             </form>
@@ -1047,6 +1047,28 @@
     if ("serviceWorker" in navigator) {
       navigator.serviceWorker.register("/sw.js", { scope: "/" }).catch(() => {});
     }
+
+    (function () {
+      const startEl = document.getElementById("new-trip-start");
+      const endEl = document.getElementById("new-trip-end");
+      if (!startEl || !endEl) return;
+      function syncDates() {
+        if (startEl.value) {
+          endEl.min = startEl.value;
+          if (endEl.value && endEl.value < startEl.value) {
+            endEl.setCustomValidity("End date cannot be before start date.");
+          } else {
+            endEl.setCustomValidity("");
+          }
+        } else {
+          endEl.removeAttribute("min");
+          endEl.setCustomValidity("");
+        }
+      }
+      startEl.addEventListener("change", syncDates);
+      endEl.addEventListener("change", syncDates);
+      syncDates();
+    })();
   </script>
 </body>
 

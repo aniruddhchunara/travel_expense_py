@@ -222,3 +222,44 @@ def test_build_invite_url_uses_public_base_or_lan_ip(monkeypatch) -> None:
         assert is_lan_pub is False
     finally:
         get_settings.cache_clear()
+
+
+def test_create_trip_validates_dates_title_and_budget(client, auth_headers_or_cookies) -> None:
+    client.cookies.update(auth_headers_or_cookies["cookies"])
+
+    r_dates = client.post(
+        "/trips",
+        data={
+            "title": "Jaipur",
+            "base_currency": "INR",
+            "start_date": "2026-12-25",
+            "end_date": "2026-12-08",
+            "budget_amount": "10000",
+        },
+    )
+    assert r_dates.status_code == 400
+    assert "end date" in r_dates.text.lower()
+
+    r_title = client.post(
+        "/trips",
+        data={
+            "title": "   ",
+            "base_currency": "INR",
+            "start_date": "2026-12-25",
+            "end_date": "2026-12-28",
+            "budget_amount": "10000",
+        },
+    )
+    assert r_title.status_code == 400
+
+    r_budget = client.post(
+        "/trips",
+        data={
+            "title": "Jaipur",
+            "base_currency": "INR",
+            "start_date": "2026-12-25",
+            "end_date": "2026-12-28",
+            "budget_amount": "-50",
+        },
+    )
+    assert r_budget.status_code == 400

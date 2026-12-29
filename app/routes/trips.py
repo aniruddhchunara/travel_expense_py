@@ -297,12 +297,25 @@ def create_trip(
     db: Session = Depends(get_db),
     current_user: User = Depends(require_user),
 ) -> RedirectResponse:
+    clean_title = title.strip()
+    if not clean_title:
+        raise HTTPException(status_code=400, detail="Trip title cannot be empty.")
+    if len(clean_title) > 120:
+        raise HTTPException(status_code=400, detail="Trip title must be 120 characters or fewer.")
+    clean_currency = (base_currency or "").strip().upper()
+    if len(clean_currency) != 3 or not clean_currency.isalpha():
+        raise HTTPException(status_code=400, detail="Base currency must be a 3-letter ISO code.")
+    if end_date < start_date:
+        raise HTTPException(status_code=400, detail="End date cannot be before start date.")
+    if budget_amount < Decimal("0.00"):
+        raise HTTPException(status_code=400, detail="Budget cannot be negative.")
+
     trip = Trip(
-        title=title.strip(),
-        base_currency=base_currency.upper(),
+        title=clean_title,
+        base_currency=clean_currency,
         start_date=start_date,
         end_date=end_date,
-        budget_amount=budget_amount,
+        budget_amount=budget_amount.quantize(Decimal("0.01")),
     )
     db.add(trip)
     db.flush()
@@ -312,9 +325,10 @@ def create_trip(
     return RedirectResponse(url=f"/trips/{trip.id}", status_code=303)
 
 
-@router.post("/{trip_id}/members")
+@router.post("/{trip_id}/members", response_model=None)
 def add_member(
     trip_id: int,
+    request: Request,
     full_name: str = Form(...),
     email: str | None = Form(None),
     role: MemberRole = Form(MemberRole.EDITOR),
@@ -329,8 +343,12 @@ def add_member(
     clean_name = full_name.strip()
     if not clean_name:
         raise HTTPException(status_code=400, detail="Member name is required")
+    if len(clean_name) > 120:
+        raise HTTPException(status_code=400, detail="Member name must be 120 characters or fewer.")
 
     clean_email = (email or "").strip().lower()
+    if clean_email and ("@" not in clean_email or "." not in clean_email.split("@")[-1]):
+        return _member_error_or_redirect(request, trip_id, "Please enter a valid member email address.")
     if not clean_email:
         slug = re.sub(r"[^a-z0-9]+", "-", clean_name.lower()).strip("-") or "member"
         clean_email = f"{slug}@trip-{trip_id}.local"
@@ -583,6 +601,8 @@ def edit_trip(
     clean_title = title.strip()
     if not clean_title:
         raise HTTPException(status_code=400, detail="Trip title cannot be empty.")
+    if len(clean_title) > 120:
+        raise HTTPException(status_code=400, detail="Trip title must be 120 characters or fewer.")
     if end_date < start_date:
         raise HTTPException(status_code=400, detail="End date cannot be before start date.")
     if budget_amount < Decimal("0.00"):
@@ -590,8 +610,8 @@ def edit_trip(
 
     if base_currency:
         new_currency = base_currency.strip().upper()
-        if len(new_currency) != 3:
-            raise HTTPException(status_code=400, detail="Currency must be a 3-letter code.")
+        if len(new_currency) != 3 or not new_currency.isalpha():
+            raise HTTPException(status_code=400, detail="Currency must be a 3-letter ISO code.")
         if new_currency != trip.base_currency.upper():
             if trip.expenses:
                 raise HTTPException(
