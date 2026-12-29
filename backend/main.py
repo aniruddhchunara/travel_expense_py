@@ -1,13 +1,21 @@
 import logging
 import random
+import sys
+from pathlib import Path
 from urllib.parse import quote
 
-from pathlib import Path
 from fastapi import FastAPI, Request
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from starlette.exceptions import HTTPException as StarletteHTTPException
+
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
+if str(PROJECT_ROOT) not in sys.path:
+    sys.path.insert(0, str(PROJECT_ROOT))
+FRONTEND_DIR = PROJECT_ROOT / "frontend"
+STATIC_DIR = FRONTEND_DIR / "static"
+TEMPLATES_DIR = FRONTEND_DIR / "templates"
 
 from backend.config import get_settings, validate_production_settings
 from backend.core.telemetry import record_server_error
@@ -18,9 +26,9 @@ logger = logging.getLogger(__name__)
 settings = get_settings()
 validate_production_settings(settings)
 app = FastAPI(title=settings.app_name)
-templates = Jinja2Templates(directory="frontend/templates")
+templates = Jinja2Templates(directory=str(TEMPLATES_DIR))
 
-app.mount("/static", StaticFiles(directory="frontend/static"), name="static")
+app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
 
 app.include_router(auth.router)
 app.include_router(account.router)
@@ -144,7 +152,7 @@ async def unhandled_exception_handler(request: Request, exc: Exception) -> Respo
 
 @app.get("/favicon.ico", include_in_schema=False)
 def favicon() -> Response:
-    icon_path = Path("frontend/static/favicon.png")
+    icon_path = STATIC_DIR / "favicon.png"
     if icon_path.is_file():
         return FileResponse(
             path=icon_path,
@@ -156,7 +164,7 @@ def favicon() -> Response:
 
 @app.get("/manifest.json", include_in_schema=False)
 def web_manifest() -> Response:
-    p = Path("frontend/static/manifest.json")
+    p = STATIC_DIR / "manifest.json"
     if p.is_file():
         return FileResponse(path=p, media_type="application/manifest+json")
     return Response(status_code=404)
@@ -164,7 +172,7 @@ def web_manifest() -> Response:
 
 @app.get("/sw.js", include_in_schema=False)
 def service_worker() -> Response:
-    p = Path("frontend/static/sw.js")
+    p = STATIC_DIR / "sw.js"
     if p.is_file():
         return FileResponse(
             path=p,
