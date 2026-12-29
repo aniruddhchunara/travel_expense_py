@@ -2,7 +2,7 @@ from pathlib import Path
 from uuid import uuid4
 from fastapi import HTTPException, UploadFile
 
-from backend.config import get_settings
+from app.config import get_settings
 
 ALLOWED_TYPES = {"image/jpeg", "image/png", "image/webp", "application/pdf"}
 EXT_MAP = {

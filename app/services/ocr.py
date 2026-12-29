@@ -7,7 +7,7 @@ from typing import Any
 
 import httpx
 
-from backend.config import get_settings
+from app.config import get_settings
 
 ALLOWED_CATEGORIES = {"food", "transport", "stay", "activity", "other"}
 

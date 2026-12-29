@@ -1,5 +1,5 @@
 from decimal import Decimal, ROUND_HALF_UP
-from backend.services.money import quantize_money
+from app.services.money import quantize_money
 
 
 def _apply_remainder_to_first(

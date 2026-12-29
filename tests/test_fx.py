@@ -1,6 +1,6 @@
 import httpx
 
-from backend.services.fx import clear_fx_cache
+from app.services.fx import clear_fx_cache
 
 
 def test_fx_identity_and_validation(client, auth_headers_or_cookies) -> None:

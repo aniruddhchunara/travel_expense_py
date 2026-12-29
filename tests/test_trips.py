@@ -2,12 +2,12 @@ from datetime import date
 from decimal import Decimal
 from pathlib import Path
 
-from backend.core.security import SESSION_COOKIE, create_session_token
-from backend.models import Expense, ExpenseSplit, MemberRole, Receipt, Trip, TripMember, User
+from app.core.security import SESSION_COOKIE, create_session_token
+from app.models import Expense, ExpenseSplit, MemberRole, Receipt, Trip, TripMember, User
 
 
 def test_edit_and_delete_trip_owner_only(client, db_session, auth_headers_or_cookies, trip_and_expense, tmp_path, monkeypatch) -> None:
-    import backend.routes.trips as trips_route
+    import app.routes.trips as trips_route
 
     trip_id, expense_id = trip_and_expense
     owner = db_session.query(User).first()
@@ -126,7 +126,7 @@ def test_edit_and_delete_trip_owner_only(client, db_session, auth_headers_or_coo
 
 
 def test_signed_trip_invite_join_and_tamper_rejected(client, db_session, auth_headers_or_cookies, trip_and_expense) -> None:
-    from backend.core.security import create_trip_invite_token
+    from app.core.security import create_trip_invite_token
 
     trip_id, _ = trip_and_expense
     owner = db_session.query(User).first()
@@ -161,7 +161,7 @@ def test_signed_trip_invite_join_and_tamper_rejected(client, db_session, auth_he
     assert "evil.example" not in evil_next.text
 
     # Signing in with valid next redirects straight back to invite page
-    from backend.core.security import hash_password
+    from app.core.security import hash_password
     friend.password_hash = hash_password("friendpass1")
     db_session.commit()
     login_redir = client.post(
@@ -197,8 +197,8 @@ def test_signed_trip_invite_join_and_tamper_rejected(client, db_session, auth_he
 
 def test_build_invite_url_uses_public_base_or_lan_ip(monkeypatch) -> None:
     from types import SimpleNamespace
-    from backend.config import get_settings
-    import backend.routes.trips as trips_route
+    from app.config import get_settings
+    import app.routes.trips as trips_route
 
     fake_req = SimpleNamespace(
         url=SimpleNamespace(scheme="http", hostname="127.0.0.1", port=8000),

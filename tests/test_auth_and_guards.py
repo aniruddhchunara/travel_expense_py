@@ -6,11 +6,11 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 
-from backend.core.security import SESSION_COOKIE, create_session_token, hash_password
-from backend.database import Base, get_db
-from backend.main import app
-from backend.models import MemberRole, Trip, TripMember, User
-from backend.services.ledger import create_expense_idempotent
+from app.core.security import SESSION_COOKIE, create_session_token, hash_password
+from app.database import Base, get_db
+from app.main import app
+from app.models import MemberRole, Trip, TripMember, User
+from app.services.ledger import create_expense_idempotent
 
 
 def test_session_login_and_non_member_denied() -> None:

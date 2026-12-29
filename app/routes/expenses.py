@@ -9,17 +9,17 @@ from fastapi.templating import Jinja2Templates
 from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
 
-from backend.config import get_settings
-from backend.database import get_db
-from backend.models import Expense, MemberRole, Receipt, SplitType, Trip, TripMember, User
-from backend.routes.auth import require_user
-from backend.routes.trips import compute_budget_status, get_authorized_trip
-from backend.services.ledger import create_expense_idempotent, update_expense
-from backend.services.settler import calculate_net_balances, simplify_debts
-from backend.services.storage import save_receipt_file
+from app.config import get_settings
+from app.database import get_db
+from app.models import Expense, MemberRole, Receipt, SplitType, Trip, TripMember, User
+from app.routes.auth import require_user
+from app.routes.trips import compute_budget_status, get_authorized_trip
+from app.services.ledger import create_expense_idempotent, update_expense
+from app.services.settler import calculate_net_balances, simplify_debts
+from app.services.storage import save_receipt_file
 
 router = APIRouter(prefix="/trips/{trip_id}/expenses", tags=["expenses"])
-templates = Jinja2Templates(directory="frontend/templates")
+templates = Jinja2Templates(directory="app/templates")
 
 _CURRENCY_OPTIONS = ["INR", "USD", "EUR", "GBP", "AED", "SGD", "THB", "JPY"]
 _CATEGORY_OPTIONS = ["food", "transport", "stay", "activity", "other"]

@@ -9,14 +9,14 @@ from fastapi.templating import Jinja2Templates
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from backend.config import get_settings
-from backend.core.security import SESSION_COOKIE, hash_password, verify_password
-from backend.database import get_db
-from backend.models import Expense, ExpenseSplit, Settlement, TripMember, User
-from backend.routes.auth import get_current_user, normalize_theme, set_theme_cookie
+from app.config import get_settings
+from app.core.security import SESSION_COOKIE, hash_password, verify_password
+from app.database import get_db
+from app.models import Expense, ExpenseSplit, Settlement, TripMember, User
+from app.routes.auth import get_current_user, normalize_theme, set_theme_cookie
 
 router = APIRouter(prefix="/account", tags=["account"])
-templates = Jinja2Templates(directory="frontend/templates")
+templates = Jinja2Templates(directory="app/templates")
 
 ALLOWED_AVATAR_TYPES = {
     "image/jpeg": ".jpg",

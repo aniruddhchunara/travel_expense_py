@@ -3,9 +3,9 @@ from decimal import Decimal
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 
-from backend.database import Base
-from backend.models import MemberRole, Trip, TripMember, User
-from backend.services.ledger import create_expense_idempotent
+from app.database import Base
+from app.models import MemberRole, Trip, TripMember, User
+from app.services.ledger import create_expense_idempotent
 
 
 def test_duplicate_idempotency_key_does_not_double_count() -> None:
@@ -61,7 +61,7 @@ def test_duplicate_idempotency_key_does_not_double_count() -> None:
 
 
 def test_exact_and_percent_splits_end_to_end(client, db_session, auth_headers_or_cookies, trip_and_expense) -> None:
-    from backend.models import Expense, SplitType, TripMember
+    from app.models import Expense, SplitType, TripMember
 
     trip_id, _ = trip_and_expense
     owner = db_session.query(User).first()
@@ -143,7 +143,7 @@ def test_exact_and_percent_splits_end_to_end(client, db_session, auth_headers_or
 
 
 def test_delete_expense_and_oob_kpi_refresh(client, db_session, auth_headers_or_cookies, trip_and_expense) -> None:
-    from backend.models import Expense, ExpenseSplit
+    from app.models import Expense, ExpenseSplit
 
     trip_id, expense_id = trip_and_expense
     owner = db_session.query(User).first()
@@ -182,7 +182,7 @@ def test_delete_expense_and_oob_kpi_refresh(client, db_session, auth_headers_or_
 
 
 def test_edit_expense_updates_splits_and_oob_kpis(client, db_session, auth_headers_or_cookies, trip_and_expense) -> None:
-    from backend.models import Expense, MemberRole, SplitType, TripMember, User
+    from app.models import Expense, MemberRole, SplitType, TripMember, User
 
     trip_id, expense_id = trip_and_expense
     owner = db_session.query(User).first()
@@ -271,7 +271,7 @@ def test_edit_expense_updates_splits_and_oob_kpis(client, db_session, auth_heade
 
 
 def test_budget_alerts_at_85_and_100_percent_with_oob_updates(client, db_session, auth_headers_or_cookies, trip_and_expense) -> None:
-    from backend.models import Expense, Trip
+    from app.models import Expense, Trip
 
     trip_id, _ = trip_and_expense
     owner = db_session.query(User).first()
@@ -330,7 +330,7 @@ def test_budget_alerts_at_85_and_100_percent_with_oob_updates(client, db_session
 
 
 def test_expense_date_picker_create_edit_and_csv_export(client, db_session, auth_headers_or_cookies, trip_and_expense) -> None:
-    from backend.models import Expense
+    from app.models import Expense
 
     trip_id, _ = trip_and_expense
     owner = db_session.query(User).first()

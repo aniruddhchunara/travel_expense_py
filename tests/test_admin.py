@@ -6,10 +6,10 @@ from sqlalchemy import create_engine, select
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 
-from backend.core.security import SESSION_COOKIE, create_session_token, hash_password
-from backend.database import Base, get_db
-from backend.main import app
-from backend.models import AdminAuditLog, Expense, MemberRole, Trip, TripMember, User
+from app.core.security import SESSION_COOKIE, create_session_token, hash_password
+from app.database import Base, get_db
+from app.main import app
+from app.models import AdminAuditLog, Expense, MemberRole, Trip, TripMember, User
 
 
 def _make_admin_test_env():
@@ -251,14 +251,14 @@ def test_admin_minimal_rbac_audit_and_currency_volume() -> None:
         assert "Maintenance at 11 PM" not in client.get("/trips").text
 
         # #7 Telemetry counter tracks 429 rate limits on /admin
-        from backend.core.telemetry import record_rate_limit
+        from app.core.telemetry import record_rate_limit
         record_rate_limit("login", "198.51.100.42")
         r_tel = client.get("/admin")
         assert "Rate Limits (429)" in r_tel.text
         assert "198.51.100.42" in r_tel.text
 
         # #8 Admin TOTP 2FA setup, enable, login enforcement, and disable
-        from backend.core.totp import totp_code_at
+        from app.core.totp import totp_code_at
         r_setup = client.post("/admin/2fa/setup")
         assert r_setup.status_code == 200
         secret = r_setup.json()["secret"]

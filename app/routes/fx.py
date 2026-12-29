@@ -1,8 +1,8 @@
 from fastapi import APIRouter, Depends, HTTPException, Query
 
-from backend.models import User
-from backend.routes.auth import require_user
-from backend.services.fx import fetch_fx_rate
+from app.models import User
+from app.routes.auth import require_user
+from app.services.fx import fetch_fx_rate
 
 router = APIRouter(prefix="/api/fx", tags=["fx"])
 

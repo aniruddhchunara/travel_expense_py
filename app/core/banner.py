@@ -1,6 +1,6 @@
 from sqlalchemy.orm import Session
 
-from backend.models import SiteSetting
+from app.models import SiteSetting
 
 BANNER_KEY = "announcement_banner"
 

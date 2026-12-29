@@ -1,7 +1,7 @@
 from fastapi import Depends, HTTPException
 
-from backend.models import User
-from backend.routes.auth import require_user
+from app.models import User
+from app.routes.auth import require_user
 
 
 def require_super_admin(current_user: User = Depends(require_user)) -> User:

@@ -1,14 +1,14 @@
 import re
 
-from backend.config import get_settings
-from backend.core.security import (
+from app.config import get_settings
+from app.core.security import (
     SESSION_COOKIE,
     create_password_reset_token,
     hash_password,
     read_password_reset_token,
     verify_password,
 )
-from backend.models import User
+from app.models import User
 
 
 def test_password_reset_flow_and_single_use(client, db_session) -> None:

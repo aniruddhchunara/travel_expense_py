@@ -1,9 +1,9 @@
 from decimal import Decimal
 import pytest
 
-from backend.services.money import convert_to_base
-from backend.services.settler import calculate_net_balances, simplify_debts
-from backend.services.splitter import split_equal, split_exact, split_percent
+from app.services.money import convert_to_base
+from app.services.settler import calculate_net_balances, simplify_debts
+from app.services.splitter import split_equal, split_exact, split_percent
 
 
 def test_split_equal_preserves_total() -> None:

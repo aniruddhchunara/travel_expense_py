@@ -15,7 +15,7 @@
 ## Tech Stack
 
 - **Backend**: FastAPI, SQLAlchemy 2.0, Alembic, Pydantic Settings, HTTPX, `itsdangerous`, `smtplib`
-- **Frontend**: Jinja2 templates, HTMX, pure CSS (`frontend/static/theme.css`) + zero-dependency SVG charts + PWA
+- **Frontend**: Jinja2 templates, HTMX, pure CSS (`app/static/theme.css`) + zero-dependency SVG charts + PWA
 - **Database**: SQLite (default local) or PostgreSQL (production / Docker profile)
 - **Tests**: Pytest (**68** tests, 0 warnings)
 
@@ -23,7 +23,7 @@
 
 ```text
 travel_expense_py/
-├── backend/               # Python FastAPI server
+├── app/
 │   ├── config.py          # Settings & production SECRET_KEY validation
 │   ├── database.py        # SQLAlchemy engine (auto-normalizes postgres://)
 │   ├── deps.py            # Super Admin RBAC dependency guards
@@ -31,15 +31,14 @@ travel_expense_py/
 │   ├── main.py            # FastAPI app, PWA routes, error handlers, intro page
 │   ├── core/              # banner, rate_limit, security, telemetry, totp
 │   ├── routes/            # account, admin, auth, expenses, fx, receipts, settlements, trips
-│   └── services/          # email, fx, ledger, money, ocr, settler, splitter, storage
-├── frontend/              # UI templates & static assets
+│   ├── services/          # email, fx, ledger, money, ocr, settler, splitter, storage
 │   ├── static/            # theme.css, theme.js, logo.png, favicon.png, apple-touch-icon.png, manifest.json, sw.js, wonders/
 │   └── templates/         # Jinja2 views, admin/dashboard.html, partials/
 ├── alembic/               # Database migrations (head: f3b9d1e42a08)
 ├── scripts/               # seed_super_admin.py
 ├── tests/                 # Pytest suite (68 tests)
 ├── .github/workflows/     # CI workflow
-├── Dockerfile             # Copies alembic, backend, frontend, and scripts
+├── Dockerfile             # Copies alembic, app, and scripts
 ├── docker-compose.yml     # Default SQLite + optional postgres profile
 ├── .env.example
 ├── pytest.ini
@@ -75,14 +74,14 @@ Copy-Item .env.example .env
 
 ```powershell
 alembic upgrade head
-uvicorn backend.main:app --reload
+uvicorn app.main:app --reload
 ```
 
 Open `http://127.0.0.1:8000` in your browser.
 
 To test **shareable invite links on other devices** on the same Wi-Fi, bind to all interfaces:
 ```powershell
-uvicorn backend.main:app --reload --host 0.0.0.0 --port 8000
+uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
 ```
 If `PUBLIC_BASE_URL` is unset, invite links automatically replace `127.0.0.1` / `localhost` with your machine's LAN IP.
 

@@ -2,8 +2,8 @@ import csv
 import io
 from decimal import Decimal
 
-from backend.core.security import SESSION_COOKIE, create_session_token
-from backend.models import (
+from app.core.security import SESSION_COOKIE, create_session_token
+from app.models import (
     Expense,
     ExpenseSplit,
     MemberRole,

@@ -6,16 +6,16 @@ from fastapi.templating import Jinja2Templates
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from backend.config import get_settings
-from backend.core.banner import get_site_banner
-from backend.database import get_db
-from backend.models import Expense, Receipt, User
-from backend.routes.auth import require_user
-from backend.routes.trips import _format_date_range, _format_money, get_authorized_trip
-from backend.services.ocr import ReceiptOCRUnavailable, parse_receipt_text, scan_receipt_bytes
+from app.config import get_settings
+from app.core.banner import get_site_banner
+from app.database import get_db
+from app.models import Expense, Receipt, User
+from app.routes.auth import require_user
+from app.routes.trips import _format_date_range, _format_money, get_authorized_trip
+from app.services.ocr import ReceiptOCRUnavailable, parse_receipt_text, scan_receipt_bytes
 
 router = APIRouter(tags=["receipts"])
-templates = Jinja2Templates(directory="frontend/templates")
+templates = Jinja2Templates(directory="app/templates")
 
 ALLOWED_TYPES = {
     "image/jpeg": ".jpg",

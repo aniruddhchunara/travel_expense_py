@@ -3,7 +3,7 @@ from collections.abc import Generator
 from sqlalchemy import create_engine, event
 from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
 
-from backend.config import get_settings
+from app.config import get_settings
 
 settings = get_settings()
 db_url = settings.normalized_database_url
